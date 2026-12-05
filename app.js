@@ -48,7 +48,10 @@
   /* Credits list */
   $('#creditsList').innerHTML = PHOTOS.map(p =>
     `<li><a href="${PAGE(p.f)}" target="_blank" rel="noopener">${p.f.replace(/_/g, ' ')}</a> — ${p.by}, ${p.date}, ${p.lic}. <span style="opacity:.6">${p.use}.</span></li>`
-  ).join('') + `<li>Book cover: <em>What Are the Odds?</em>, BroadStreet Publishing, 2020 — shown for identification only.</li>`;
+  ).join('') + `<li>Book cover: <em>What Are the Odds?</em>, BroadStreet Publishing, 2020 — shown for identification only.</li>`
+    + `<li>Opening · Before: AI-assisted visual reconstruction of an addiction-era reference photograph. Not an original historical photograph.</li>`
+    + `<li>Opening · After: cover portrait of <em>What Are the Odds?</em> — use pending authorization from the rights holder.</li>`
+    + `<li>Opening score · original composition for this concept, performed with open-licensed recorded instruments: Salamander Grand Piano by Alexander Holm (CC BY 3.0) and the VSCO 2 Community Edition cello and violin sections by Versilian Studios (CC0).</li>`;
 
   /* Dialogs */
   const lb = $('#lightbox');
@@ -87,35 +90,141 @@
   soundBtn.addEventListener('click', () => {
     const on = soundBtn.getAttribute('aria-pressed') !== 'true';
     if (on && !audio) audio = makeScore();
+    if (on && audio) audio.story(storyP);
     if (audio) audio.set(on);
     soundBtn.setAttribute('aria-pressed', on);
     soundBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
     $('.ui__lbl', soundBtn).textContent = on ? 'Sound on' : 'Sound off';
     root.classList.toggle('sound-on', on);
   });
+  /* An original score for the opening, composed for this concept.
+     Recorded piano, a low cello section and a quiet violin section (open-licensed samples), conducted by the story:
+     THE PAST (searching, warm) → THE FRACTURE (the turn: climbing bass, driving cellos) → THE PRESENT
+     (redemption: the full theme, strings in full). A comeback, not a lament. Harmony changes only on bar lines; levels and colour follow the scroll. */
+  let storyP = reduced ? 1 : 0;
   function makeScore() {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+    const N = n => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+
+    // master chain: bus → gentle compression → out; a long generated hall for depth
     const master = ctx.createGain(); master.gain.value = 0;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = .4;
-    lp.connect(master); master.connect(ctx.destination);
-    // drone: D minor → opens to D major as the story turns
-    const voices = [73.42, 110, 146.83, 174.61].map((f, i) => {
-      const o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f;
-      o.detune.value = (i - 1.5) * 4;
-      const g = ctx.createGain(); g.gain.value = [.32, .18, .12, .08][i];
-      o.connect(g); g.connect(lp); o.start();
-      return { o, g, f };
-    });
-    // slow breathing LFO on the filter
-    const lfo = ctx.createOscillator(); lfo.frequency.value = .05;
-    const lfoG = ctx.createGain(); lfoG.gain.value = 180; lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
-    return {
-      set(on) { ctx.resume(); master.gain.setTargetAtTime(on ? .16 : 0, ctx.currentTime, 1.2); },
-      mood(t) { // t: 0 dark → 1 light
-        const third = voices[3];
-        third.o.frequency.setTargetAtTime(t > .5 ? 185 : 174.61, ctx.currentTime, 2); // F → F#
-        lp.frequency.setTargetAtTime(380 + t * 1400, ctx.currentTime, 1.5);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 2.5; comp.attack.value = .05; comp.release.value = .6;
+    master.connect(comp); comp.connect(ctx.destination);
+    const hall = ctx.createConvolver();
+    { const len = ctx.sampleRate * 5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+      hall.buffer = ir; }
+    const wet = ctx.createGain(); wet.gain.value = .3; hall.connect(wet); wet.connect(master);
+    const bus = (dry, send) => { const g = ctx.createGain(); g.gain.value = dry; g.connect(master); const s2 = ctx.createGain(); s2.gain.value = send; g.connect(s2); s2.connect(hall); return g; };
+    const pianoBus = bus(.9, .55), celloBus = bus(.8, .45), padBus = bus(.7, .7);
+    const celloTone = ctx.createBiquadFilter(); celloTone.type = 'lowpass'; celloTone.frequency.value = 2400; celloTone.Q.value = .5; celloTone.connect(celloBus);
+    const padTone = ctx.createBiquadFilter(); padTone.type = 'lowpass'; padTone.frequency.value = 1800; padTone.connect(padBus);
+    celloBus.gain.value = .2; padBus.gain.value = 0;
+
+    // real instruments, recorded: Salamander Grand Piano (CC BY 3.0, Alexander Holm) and the
+    // VSCO 2 Community Edition cello and violin sections (CC0, Versilian Studios). Loaded on first SOUND ON.
+    const BANK = { pf: [], vc: [], vn: [] };
+    const FILES = {
+      pf: ['C', 'Ds', 'Fs', 'A'].flatMap(n => [1, 2, 3, 4, 5, 6].map(o => n + o)),
+      vc: ['C2', 'E2', 'G2', 'B2', 'D3', 'F3', 'A3', 'C4', 'E4', 'G4', 'B4', 'D5', 'F5'],
+      vn: ['G3', 'A3', 'B3', 'D4', 'Fs4', 'A4', 'C5', 'E5', 'G5', 'B5', 'D6']
+    };
+    const ready = Promise.all(Object.entries(FILES).flatMap(([ins, list]) => list.map(async n => {
+      const r = await fetch(`assets/score/${ins}_${n}.m4a`); const ab = await r.arrayBuffer();
+      const buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
+      BANK[ins].push({ m: N(n.replace('s', '#')), buf });
+    }))).then(() => Object.values(BANK).forEach(l => l.sort((x, y) => x.m - y.m)));
+    function voice(ins, m, t, dest, gain, maxDur) {
+      const l = BANK[ins]; if (!l.length) return null;
+      let best = l[0]; for (const z of l) if (Math.abs(z.m - m) < Math.abs(best.m - m)) best = z;
+      const src = ctx.createBufferSource(); src.buffer = best.buf; src.playbackRate.value = Math.pow(2, (m - best.m) / 12);
+      const g = ctx.createGain(); g.gain.value = gain; src.connect(g); g.connect(dest); src.start(t);
+      if (maxDur) src.stop(t + maxDur);
+      return g;
+    }
+    function piano(n, t, vel) {
+      const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 1200 + vel * 7000; tone.connect(pianoBus);
+      voice('pf', N(n), t, tone, .55 * vel * vel + .08, 9);
+    }
+    function cello(n, t, dur, vel) {
+      let m = N(n); if (m < 33) m += 12;
+      const short = dur < 1.5, atk = short ? .03 : .9, rel = short ? .28 : 2.4;
+      const g = voice('vc', m, t, celloTone, 0, dur + rel + .2); if (!g) return;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.7 * vel, t + atk);
+      g.gain.setValueAtTime(.7 * vel, t + Math.max(atk, dur - .1)); g.gain.linearRampToValueAtTime(0, t + dur + rel);
+    }
+    function pad(notes, t, dur) {
+      notes.forEach(n => {
+        const g = voice('vn', N(n), t, padTone, 0, dur + 3); if (!g) return;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + 2.2);
+        g.gain.setValueAtTime(.32, t + dur - .3); g.gain.linearRampToValueAtTime(0, t + dur + 2.6);
+      });
+    }
+
+    // the music — a comeback, not a lament. D major throughout, carried by a moving piano ostinato.
+    // each bar: bass, ostinato tones (8 eighths), melody [beat, note], cello, string bed
+    const SECTIONS = {
+      past: [   // searching, warm: vi – IV – I – V, the theme stated quietly
+        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'F#4'], [2, 'D5'], [3, 'C#5']], ['B2'], null],
+        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'B4'], [2, 'D5']], ['G2'], null],
+        ['D2', ['D3', 'A3', 'D4', 'F#4'], [[0, 'A4'], [2, 'F#4'], [3, 'A4']], ['D3'], null],
+        ['A1', ['A2', 'E3', 'A3', 'C#4'], [[0, 'E5'], [2, 'C#5']], ['A2'], null] ],
+      fracture: [  // the turn: the bass climbs, the cellos drive, the melody reaches up
+        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'B4'], [1, 'D5'], [2, 'G5'], [3, 'F#5']], ['G2', 'G2', 'G2', 'G2'], ['B4', 'D5']],
+        ['A1', ['A2', 'E3', 'A3', 'C#4'], [[0, 'C#5'], [1, 'E5'], [2, 'A5'], [3, 'G5']], ['A2', 'A2', 'A2', 'A2'], ['C#5', 'E5']],
+        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'D5'], [1, 'F#5'], [2, 'B5'], [3, 'A5']], ['B2', 'B2', 'B2', 'B2'], ['D5', 'F#5']],
+        ['C#2', ['A2', 'E3', 'A3', 'E4'], [[0, 'E5'], [1, 'A5'], [2, 'C#6'], [3.5, 'E5']], ['C#3', 'C#3', 'E3', 'E3'], ['E5', 'A5']] ],
+      present: [   // redemption: the full theme, high and open, strings in full
+        ['D2', ['D3', 'A3', 'D4', 'F#4'], [[0, 'F#5'], [1.5, 'E5'], [2, 'D5'], [3, 'E5']], ['D3'], ['D5', 'F#5', 'A5']],
+        ['C#2', ['A2', 'E3', 'A3', 'C#4'], [[0, 'E5'], [1.5, 'D5'], [2, 'C#5'], [3, 'A4']], ['E3'], ['C#5', 'E5', 'A5']],
+        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'D5'], [1.5, 'C#5'], [2, 'B4'], [3, 'F#5']], ['F#3'], ['B4', 'D5', 'F#5']],
+        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'G5'], [1.5, 'F#5'], [2, 'E5'], [2.5, 'D5'], [3, 'E5']], ['G3'], ['B4', 'D5', 'G5']] ]
+    };
+    const BEAT = 60 / 76, BAR = BEAT * 4;
+    let section = 'past', bar = 0, nextBar = 0, timer = 0, playing = false, p = storyP;
+    const sectionFor = v => v < .12 ? 'past' : v < .5 ? 'fracture' : 'present';
+    const OST = [0, 2, 1, 3, 2, 1, 3, 2];
+
+    function scheduleBar(t) {
+      const want = sectionFor(p);
+      if (want !== section) {
+        if (want === 'fracture' && section === 'past') { piano('G1', t, .6); }   // the turn begins
+        section = want; bar = 0;
       }
+      const [bass, tones, mel, cl, bed] = SECTIONS[section][bar % 4];
+      const lift = section === 'present' ? 1 : section === 'fracture' ? .85 : .68;
+      piano(bass, t, .5 * lift);
+      if (section === 'present') piano(bass.replace(/\d/, d => +d + 1), t, .32);   // octave weight in the redemption
+      OST.forEach((ix, i) => piano(tones[ix], t + i * BEAT / 2 + (Math.random() - .5) * .012, (i % 2 ? .24 : .32) * lift + (i === 0 ? .06 : 0)));
+      mel.forEach(([b, n]) => piano(n, t + b * BEAT, .56 * lift + Math.random() * .05));
+      if (cl.length > 1) cl.forEach((n, i) => cello(n, t + i * BEAT, BEAT * .85, .75));   // driving pulse
+      else cello(cl[0], t, BAR, section === 'past' ? .6 : .9);
+      if (bed) pad(bed, t, BAR);
+      bar++;
+    }
+    function tick() {
+      while (nextBar < ctx.currentTime + .6) { scheduleBar(nextBar); nextBar += BAR; }
+    }
+    function colour() { // continuous: follows the scroll without waiting for the bar line
+      const now = ctx.currentTime;
+      celloBus.gain.setTargetAtTime(.2 + .55 * Math.min(1, p * 2.2), now, 1.2);
+      padBus.gain.setTargetAtTime(p < .12 ? 0 : .25 + .55 * Math.min(1, (p - .12) / .5), now, 1.6);
+      celloTone.frequency.setTargetAtTime(1600 + p * 3400, now, 1.5);
+      padTone.frequency.setTargetAtTime(1800 + p * 4200, now, 1.8);
+      wet.gain.setTargetAtTime(.42 - p * .16, now, 2);
+    }
+    return {
+      set(on) {
+        ctx.resume();
+        if (on && !playing) { playing = true; ready.then(() => { if (!playing) return; nextBar = Math.max(nextBar, ctx.currentTime + .1); tick(); timer = setInterval(tick, 150); colour(); }); }
+        if (!on && playing) { playing = false; clearInterval(timer); setTimeout(() => { if (!playing) ctx.suspend(); }, 2600); }
+        master.gain.setTargetAtTime(on ? 1.3 : 0, ctx.currentTime, on ? 1.4 : .6);
+      },
+      story(v) { p = Math.max(0, Math.min(1, v)); colour(); },
+      mood(t) { this.story(t < .5 ? .05 : .85); },
+      ready
     };
   }
 
@@ -228,7 +337,7 @@
     // start once both photographs are in (or after 2.5s, whichever comes first)
     let started = false;
     const start = () => { if (!started) { started = true; intro.play(0); } };
-    transformationReady.then(start); setTimeout(start, 2500);
+    transformationReady.then(start); setTimeout(start, 9000);
     // if the visitor scrolls during the intro, finish it quickly
     const skip = () => { if (intro.progress() < 1) { start(); intro.timeScale(3.5); } removeEventListener('wheel', skip); removeEventListener('touchmove', skip); };
     addEventListener('wheel', skip, { passive: true }); addEventListener('touchmove', skip, { passive: true });
@@ -257,7 +366,7 @@
     gsap.set('.hero__halo', { '--hs': 0 });
     const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
       trigger: '.hero', start: 'top top', end: 'bottom bottom', scrub: 1.1,
-    } });
+    }, onUpdate() { storyP = this.progress(); audio && audio.story(storyP); } });
     tl
       .to(S, { zoom: 1.045, duration: 3, ease: 'sine.inOut', onUpdate: push }, 0)
       .fromTo('.hero__cue', { '--o': 1 }, { '--o': 0, duration: .5 }, 0)
@@ -374,5 +483,8 @@
 
     addEventListener('resize', () => ScrollTrigger.refresh());
     document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
+    /* review aid: ?p=0.34 opens the opening at that point of the transformation */
+    const rp = /[?&]p=([\d.]+)/.exec(location.search);
+    if (rp) setTimeout(() => { const h = $('.hero'); const y = (h.offsetHeight - innerHeight) * +rp[1]; lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y); ScrollTrigger.update(); }, 5200);
   }
 })();

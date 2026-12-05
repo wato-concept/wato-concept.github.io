@@ -449,6 +449,9 @@ html:not(.js) .hero__story,html:not(.js) .hero__cue,html:not(.js) .hero__credit-
   .hero__credit--then{text-align:left!important}
 }
 
+/* private prototype: the Commons portrait must never flash before the cover photos load */
+.js .hero__img{visibility:hidden}
+
 /* Act I · place photographs in the archive plates, graded to the "past" palette */
 .archive-slot__plate--photo{place-items:end start}
 .archive-slot__plate--photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.55) contrast(1.06) brightness(.72);transform:scale(1.04);transition:transform 1.6s cubic-bezier(.2,.7,.2,1),filter 1.2s}
@@ -458,3 +461,15 @@ html:not(.js) .hero__story,html:not(.js) .hero__cue,html:not(.js) .hero__credit-
 .archive-slot__plate--photo .archive-slot__place{z-index:3;text-align:left;margin:0 0 34px 36px;color:rgba(232,236,235,.88)}
 .archive-slot__plate--photo .archive-slot__place::before{display:none}
 .a1__slot1 .archive-slot__plate--photo img{object-position:84% 50%}
+
+/* Opening typography — scoped to the three beats of the transformation only.
+   Libre Caslon: the setup line quiet in Text, the turn of the sentence in Display, upright, with weight and air. */
+.hero__beat p{font-family:"Libre Caslon Text",var(--f-display);font-weight:400;font-size:clamp(17px,1.35vw,24px);line-height:1.5;letter-spacing:.01em;color:rgba(214,220,226,.62)}
+.hero__beat p em{display:block;margin-top:.5em;font:400 clamp(44px,4.6vw,86px)/1.04 "Libre Caslon Display",var(--f-display);font-style:normal;letter-spacing:-.018em;color:#eef1f2;text-shadow:0 2px 30px rgba(2,6,14,.55)}
+.hero__beat--1 p em{color:#eadcc2}
+.hero__beat--2 p em{color:#f2f4f5}
+.hero__beat--3 p em{color:#e9f6fb}
+@media (max-width:760px){
+  .hero__beat p{font-size:16px}
+  .hero__beat p em{font-size:clamp(36px,10.4vw,52px);line-height:1.06}
+}
