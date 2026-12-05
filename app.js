@@ -3,6 +3,8 @@
    Everything degrades: no JS → static page; reduced motion → final states. */
 (() => {
   const root = document.documentElement;
+  // the story always opens on the past
+  if ('scrollRestoration' in history && !location.hash) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = () => matchMedia('(max-width: 820px)').matches;
   const $ = (s, c = document) => c.querySelector(s);
@@ -12,9 +14,9 @@
   const FP = (f, w = 900) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}`;
   const PAGE = f => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}`;
   const PHOTOS = [
-    { f: 'Mike_Lindell_(53511570723)(cropped)(1).jpg', date: 'January 2024', by: 'Gage Skidmore', lic: 'CC BY-SA 2.0', use: 'Opening portrait' },
+    { f: 'Mike_Lindell_(53511570723)(cropped)(1).jpg', date: 'January 2024', by: 'Gage Skidmore', lic: 'CC BY-SA 2.0', use: 'The Transformation · Now' },
     { f: 'Mike_Lindell_(53809176191)(cropped).jpg', date: 'June 2024', by: 'Gage Skidmore', lic: 'CC BY-SA 2.0', use: 'Act III' },
-    { f: 'Mike_Lindell_by_Gage_Skidmore.jpg', date: 'June 2020', by: 'Gage Skidmore', lic: 'CC BY-SA 3.0', use: 'Act IV' },
+    { f: 'Mike_Lindell_by_Gage_Skidmore.jpg', date: 'June 2020', by: 'Gage Skidmore', lic: 'CC BY-SA 3.0', use: 'Act IV · The Transformation · Then' },
     { f: 'Mike_Lindell_2023_by_Gage_Skidmore.jpg', date: 'July 2023', by: 'Gage Skidmore', lic: 'CC BY-SA 2.0', use: 'Act VI' },
     { f: 'Mike_Lindell_2022_(52044060954)_(cropped).jpg', date: 'May 2022', by: 'Matt Johnson', lic: 'CC BY 2.0', use: 'Epilogue' },
     { f: 'Mike_Lindell_CPAC_2020.jpg', date: 'February 2020', by: 'Jared Holt (Jaredlholt)', lic: 'CC BY-SA 4.0', use: 'Archive' },
@@ -200,37 +202,48 @@
       }));
     }
 
-    /* ─── OPENING SEQUENCE (≈3.4s, never blocks scrolling) ─── */
+    /* ─── OPENING: the past rises out of the dark (never blocks scrolling) ─── */
     const portrait = $('.hero__portrait');
-    const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    const stage = $('.hero__stage');
+    gsap.set(portrait, { '--r': '0%' });
+    let tf = null;                                   // the transformation renderer, once ready
+    const S = { reveal: 0, brk: 0, morph: 0, clarity: 0, zoom: 1.0, px: 0, py: 0 };
+    const push = () => { if (tf) { Object.assign(tf.state, S); tf.render(); } };
+    const transformationReady = window.Transformation
+      ? Transformation.mount(portrait, { mobile: mobile() }).then(c => { tf = c; push(); ScrollTrigger.addEventListener('refresh', push); return c; }).catch(() => null)
+      : Promise.resolve(null);
+
+    const intro = gsap.timeline({ defaults: { ease: 'expo.out' }, paused: true });
     intro
       .to('.frame__t, .frame__b', { scale: 1, duration: 1.8, ease: 'power3.inOut' }, 0)
       .to('.frame__l, .frame__r', { scale: 1, duration: 1.8, ease: 'power3.inOut' }, .15)
-      .fromTo('.hero__halo', { '--hs': 0 }, { '--hs': 1, duration: 2.6, ease: 'power2.out' }, .2)
-      .fromTo(portrait, { '--r': '0%' }, { '--r': '100%', duration: 2.8, ease: 'power2.inOut' }, .55)
-      .fromTo('.hero__img', { scale: 1.14 }, { scale: 1, duration: 3.6, ease: 'power2.out' }, .55)
-      .fromTo('.hero__ring', { opacity: 0, '--rs': .4 }, { opacity: 1, '--rs': 1, duration: 2.4 }, 1)
-      .fromTo('.hero__eyebrow span', { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.2 }, 1.3)
-      .fromTo('.hero__title .ch',
-        { opacity: 0, yPercent: 38, filter: 'blur(14px)' },
-        { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration: 1.6, stagger: { each: .055, from: 'start' } }, 1.45)
-      .fromTo('.hero__sub', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1.4 }, 2.4)
-      .fromTo('.hero__cta', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2 }, 2.7)
-      .to('.hero__credit', { opacity: 1, duration: 1.2 }, 2.9);
-
-    // if the visitor scrolls during the intro, finish it instantly
-    const skip = () => { if (intro.progress() < 1) intro.timeScale(4); removeEventListener('wheel', skip); removeEventListener('touchmove', skip); };
+      .fromTo(portrait, { '--r': '0%' }, { '--r': '100%', duration: 3.2, ease: 'power2.inOut' }, .3)
+      .fromTo(S, { reveal: 0 }, { reveal: 1, duration: 3.6, ease: 'power2.inOut', onUpdate: push }, .3)
+      .fromTo('.hero__media', { scale: 1.1 }, { scale: 1, duration: 4.2, ease: 'power2.out' }, .3)
+      // the intro owns --in*, the scroll owns --o: they multiply, so neither overrides the other
+      .fromTo(stage, { '--in1': 0 }, { '--in1': 1, duration: 1.8 }, 1.9)
+      .fromTo('.hero__beat--1 p', { y: 24 }, { y: 0, duration: 1.8 }, 1.9)
+      .fromTo(stage, { '--in2': 0 }, { '--in2': 1, duration: 1.4 }, 2.6)
+      .fromTo(stage, { '--in3': 0 }, { '--in3': 1, duration: 1.4 }, 3);
+    // start once both photographs are in (or after 2.5s, whichever comes first)
+    let started = false;
+    const start = () => { if (!started) { started = true; intro.play(0); } };
+    transformationReady.then(start); setTimeout(start, 2500);
+    // if the visitor scrolls during the intro, finish it quickly
+    const skip = () => { if (intro.progress() < 1) { start(); intro.timeScale(3.5); } removeEventListener('wheel', skip); removeEventListener('touchmove', skip); };
     addEventListener('wheel', skip, { passive: true }); addEventListener('touchmove', skip, { passive: true });
 
     /* Pointer parallax: the room stays alive */
     if (matchMedia('(pointer: fine)').matches) {
-      const qx = gsap.quickTo('.hero__img', 'x', { duration: 1.6, ease: 'power3' });
-      const qy = gsap.quickTo('.hero__img', 'y', { duration: 1.6, ease: 'power3' });
+      const qx = gsap.quickTo('.hero__media', 'x', { duration: 1.6, ease: 'power3' });
+      const qy = gsap.quickTo('.hero__media', 'y', { duration: 1.6, ease: 'power3' });
+      const sx = gsap.quickTo(S, 'px', { duration: 1.8, ease: 'power3', onUpdate: push });
+      const sy = gsap.quickTo(S, 'py', { duration: 1.8, ease: 'power3', onUpdate: push });
       const hx = gsap.quickTo('.hero__halo', 'x', { duration: 2.2, ease: 'power3' });
       const tx = gsap.quickTo('.hero__type', 'x', { duration: 2, ease: 'power3' });
       addEventListener('pointermove', e => {
         const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5;
-        qx(nx * -14); qy(ny * -10); hx(nx * 26); tx(nx * 8);
+        qx(nx * -10); qy(ny * -7); sx(nx); sy(ny); hx(nx * 26); tx(nx * 8);
         $('.a2__spot').style.setProperty('--sx', `${50 + nx * 40}%`);
         $('.a2__spot').style.setProperty('--sy', `${50 + ny * 40}%`);
       });
@@ -238,17 +251,49 @@
 
     const mm = gsap.matchMedia();
 
-    /* ─── HERO → ACT I: the halo collapses to a single point ─── */
-    gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom bottom', scrub: 1 } })
-      .to('.hero__type', { yPercent: -18, opacity: 0, ease: 'power1.in' }, 0)
-      .to('.hero__title', { letterSpacing: '.12em', ease: 'none' }, 0)
-      .to(portrait, { '--r': '0%', ease: 'power2.in' }, .15)
-      .to('.hero__img', { scale: 1.12, ease: 'none' }, 0)
-      .to('.hero__halo', { '--hs': .015, ease: 'power3.in' }, .1)
-      .to('.hero__ring', { '--rs': .02, opacity: 0, ease: 'power3.in' }, .1)
-      .to('.hero__credit', { opacity: 0 }, 0)
-      .fromTo('.hero__bridge', { opacity: 0, y: 20 }, { opacity: 1, y: 0, ease: 'power2.out', duration: .25 }, .7)
-      .to('.hero__bridge', { opacity: 0, duration: .1 }, .98);
+    /* ─── THE TRANSFORMATION, conducted by the scroll ───
+       0–1 the past · 1–3 the breaking point · 3–6.4 the transformation
+       6.4–8.4 the present (title) · 8.4–10 the halo collapses into Act I */
+    gsap.set('.hero__halo', { '--hs': 0 });
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
+      trigger: '.hero', start: 'top top', end: 'bottom bottom', scrub: 1.1,
+    } });
+    tl
+      .to(S, { zoom: 1.045, duration: 3, ease: 'sine.inOut', onUpdate: push }, 0)
+      .fromTo('.hero__cue', { '--o': 1 }, { '--o': 0, duration: .5 }, 0)
+      .fromTo('.hero__beat--1', { '--o': 1, y: 0 }, { '--o': 0, y: -24, duration: .7, ease: 'power1.in' }, .7)
+      // the breaking point
+      .to(S, { brk: 1, duration: 2, ease: 'power2.inOut', onUpdate: push }, 1)
+      .fromTo('.hero__beat--2', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, 1.5)
+      .to('.hero__beat--2', { opacity: 0, y: -24, duration: .6, ease: 'power1.in' }, 3.1)
+      .fromTo('.hero__credit--then', { '--o': 1 }, { '--o': 0, duration: .6 }, 3.2)
+      // the transformation
+      .to(S, { morph: 1, duration: 3.4, ease: 'power1.inOut', onUpdate: push }, 3)
+      .to(S, { zoom: 1, duration: 3, ease: 'sine.inOut', onUpdate: push }, 3.4)
+      .fromTo('.hero__beat--3', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, 3.7)
+      .to('.hero__beat--3', { opacity: 0, y: -24, duration: .6, ease: 'power1.in' }, 5.7)
+      .to(S, { clarity: 1, duration: 2.2, ease: 'power2.out', onUpdate: push }, 4.4)
+      .to('.hero__layer--grade', { opacity: .42, duration: 2 }, 4.6)
+      .to('.hero__layer--light', { opacity: 1, duration: 2 }, 4.8)
+      .to('.hero__halo', { '--hs': 1, duration: 2.6, ease: 'power2.out' }, 4.2)
+      .fromTo('.hero__ring', { opacity: 0, '--rs': .4 }, { opacity: 1, '--rs': 1, duration: 2, ease: 'power2.out' }, 5)
+      // the present: the cover comes alive
+      .fromTo('.hero__eyebrow span', { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .6, ease: 'power2.out' }, 6.3)
+      .fromTo('.hero__title .ch', { opacity: 0, yPercent: 38, filter: 'blur(14px)' },
+        { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration: .8, ease: 'power2.out', stagger: { each: .05 } }, 6.4)
+      .fromTo('.hero__sub', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, 7.1)
+      .fromTo('.hero__cta', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, 7.3)
+      .to('.hero__credit--now', { opacity: 1, duration: .6 }, 7.2)
+      // exit: the halo collapses to a single point
+      .fromTo('.hero__type', { yPercent: 0, opacity: 1 }, { yPercent: -18, opacity: 0, duration: 1, ease: 'power1.in', immediateRender: false }, 8.4)
+      .to('.hero__title', { letterSpacing: '.12em', duration: 1.6 }, 8.4)
+      .fromTo('.hero__credit--now', { opacity: 1 }, { opacity: 0, duration: .4, immediateRender: false }, 8.4)
+      .fromTo(portrait, { '--rx': 1 }, { '--rx': 0, duration: .95, ease: 'power2.in' }, 8.5)
+      .fromTo(portrait, { '--xs': 1 }, { '--xs': 1.12, duration: 1.6 }, 8.4)
+      .fromTo('.hero__halo', { '--hs': 1 }, { '--hs': .015, duration: 1.2, ease: 'power3.in', immediateRender: false }, 8.6)
+      .fromTo('.hero__ring', { '--rs': 1, opacity: 1 }, { '--rs': .02, opacity: 0, duration: 1.2, ease: 'power3.in', immediateRender: false }, 8.6)
+      .fromTo('.hero__bridge', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .4, ease: 'power2.out' }, 9.4)
+      .to('.hero__bridge', { opacity: 0, duration: .2 }, 9.8);
 
     /* ─── ACT I: memory, slow camera ─── */
     gsap.to('.a1__year', { yPercent: 30, ease: 'none', scrollTrigger: { trigger: '.act-1', start: 'top bottom', end: 'bottom top', scrub: true } });

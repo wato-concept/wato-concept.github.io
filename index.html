@@ -73,11 +73,20 @@
     <div class="hero__halo" aria-hidden="true"><i class="halo halo--outer"></i><i class="halo halo--core"></i></div>
     <figure class="hero__portrait">
       <div class="hero__layer hero__layer--shadow" aria-hidden="true"></div>
-      <img class="hero__img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53511570723)(cropped)(1).jpg?width=1400" alt="Portrait of Mike Lindell looking directly into the camera, dark suit, cool blue light." width="1400" height="1867" fetchpriority="high">
+      <div class="hero__media">
+        <img class="hero__img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53511570723)(cropped)(1).jpg?width=1400" alt="Portrait of Mike Lindell looking directly into the camera, dark suit, cool blue light." width="1400" height="1867" fetchpriority="high">
+      </div>
       <div class="hero__layer hero__layer--grade" aria-hidden="true"></div>
       <div class="hero__layer hero__layer--light" aria-hidden="true"></div>
     </figure>
     <div class="hero__ring" aria-hidden="true"></div>
+    <ol class="hero__story" aria-label="The transformation">
+      <li class="hero__beat hero__beat--1"><span class="hero__phase">I · The Past</span><p>Every life has a <em>before.</em></p></li>
+      <li class="hero__beat hero__beat--2"><span class="hero__phase">II · The Breaking Point</span><p>And a moment when <em>everything breaks.</em></p></li>
+      <li class="hero__beat hero__beat--3"><span class="hero__phase">III · The Transformation</span><p>The same man. <em>A different life.</em></p></li>
+    </ol>
+    <p class="hero__cue" aria-hidden="true"><i></i><span>Scroll to cross the years</span></p>
+    <p class="hero__credit hero__credit--then">Then · Portrait by Gage Skidmore, June 2020 · CC BY-SA 3.0<small>Reserved for an authentic early photograph from the Lindell archive</small></p>
     <p class="hero__bridge" aria-hidden="true">Before the name, there was a town.<small>Minnesota · 1961</small></p>
 
     <div class="hero__type">
@@ -89,7 +98,7 @@
       <p class="hero__sub"><em>One life. Against all odds.</em><br>The extraordinary journey of Mike Lindell.</p>
       <a class="hero__cta" href="#act-1"><span>Explore the Story</span><i aria-hidden="true"></i></a>
     </div>
-    <p class="hero__credit">Portrait · Gage Skidmore, 2024 · CC BY-SA 2.0</p>
+    <p class="hero__credit hero__credit--now">Now · Portrait by Gage Skidmore, January 2024 · CC BY-SA 2.0</p>
   </div>
 </section>
 
@@ -334,6 +343,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="transformation.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
