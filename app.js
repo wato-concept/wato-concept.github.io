@@ -51,7 +51,7 @@
   ).join('') + `<li>Book cover: <em>What Are the Odds?</em>, BroadStreet Publishing, 2020 — shown for identification only.</li>`
     + `<li>Opening · Before: AI-assisted visual reconstruction of an addiction-era reference photograph. Not an original historical photograph.</li>`
     + `<li>Opening · After: cover portrait of <em>What Are the Odds?</em> — use pending authorization from the rights holder.</li>`
-    + `<li>Opening score · original composition for this concept, performed with open-licensed recorded instruments: Salamander Grand Piano by Alexander Holm (CC BY 3.0) and the VSCO 2 Community Edition cello and violin sections by Versilian Studios (CC0).</li>`;
+    + `<li>Opening score · original composition for this concept, performed with open-licensed recorded instruments (CC0): VSCO 2 Community Edition by Versilian Studios (orchestral percussion, cello and violin sections, horns, trumpets, trombones) and Emilyguitar by Karoryfer Samples (electric guitar).</li>`;
 
   /* Dialogs */
   const lb = $('#lightbox');
@@ -87,8 +87,17 @@
   /* Sound: an original generative score (WebAudio), off by default */
   let audio = null;
   const soundBtn = $('#soundBtn');
+  let chose = false;
+  // iPhone: let the score play even with the ringer switch on silent (Audio Session API, Safari 16.4+),
+  // and wake the audio route on older iOS with a silent media element played inside the gesture.
+  const unlockIOS = () => {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.playsInline = true; a.play().catch(() => {}); } catch (e) {}
+  };
   soundBtn.addEventListener('click', () => {
+    chose = true;
     const on = soundBtn.getAttribute('aria-pressed') !== 'true';
+    if (on) unlockIOS();
     if (on && !audio) audio = makeScore();
     if (on && audio) audio.story(storyP);
     if (audio) audio.set(on);
@@ -97,130 +106,197 @@
     $('.ui__lbl', soundBtn).textContent = on ? 'Sound on' : 'Sound off';
     root.classList.toggle('sound-on', on);
   });
-  /* An original score for the opening, composed for this concept.
-     Recorded piano, a low cello section and a quiet violin section (open-licensed samples), conducted by the story:
-     THE PAST (searching, warm) → THE FRACTURE (the turn: climbing bass, driving cellos) → THE PRESENT
-     (redemption: the full theme, strings in full). A comeback, not a lament. Harmony changes only on bar lines; levels and colour follow the scroll. */
+  // the score is part of the film: it starts with the visitor's first tap, click or key
+  // (browsers allow audio only after a gesture), unless they have already used the sound control
+  const firstGesture = e => {
+    ['pointerup', 'keydown', 'touchend'].forEach(t => removeEventListener(t, firstGesture, true));
+    if (!chose && !soundBtn.contains(e.target)) soundBtn.click();
+  };
+  ['pointerup', 'keydown', 'touchend'].forEach(t => addEventListener(t, firstGesture, true));
   let storyP = reduced ? 1 : 0;
   function makeScore() {
+    /* CINEMATIC TRIUMPH — an original score for the opening, composed for this concept.
+       120 BPM, D. Recorded instruments only (open-licensed samples, see assets/score/LICENSES.md):
+       orchestral percussion, cello and violin sections (spiccato and sustain), horns, trumpets, trombones,
+       and a real electric guitar driven through an amp-style drive.
+       THE PAST: the engine starts (spiccato, muted guitar, kick) · THE FRACTURE: the build (timpani,
+       rising brass, snare roll swelling with the scroll) · THE REVEAL: impact on the next beat and the
+       full theme, brass and strings over a rock pulse. Sections follow the hero timeline. */
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
-    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
     const N = n => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
 
-    // master chain: bus → gentle compression → out; a long generated hall for depth
+    // mix: buses → glue compressor → out, with a short bright room
     const master = ctx.createGain(); master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 2.5; comp.attack.value = .05; comp.release.value = .6;
-    master.connect(comp); comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .25;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .1;
+    const stage = ctx.createGain(); stage.gain.value = .5;   // the dramatic arc: quiet engine → build → full
+    master.connect(stage); stage.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     const hall = ctx.createConvolver();
-    { const len = ctx.sampleRate * 5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    { const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4); }
       hall.buffer = ir; }
-    const wet = ctx.createGain(); wet.gain.value = .3; hall.connect(wet); wet.connect(master);
+    const wet = ctx.createGain(); wet.gain.value = .22; hall.connect(wet); wet.connect(master);
     const bus = (dry, send) => { const g = ctx.createGain(); g.gain.value = dry; g.connect(master); const s2 = ctx.createGain(); s2.gain.value = send; g.connect(s2); s2.connect(hall); return g; };
-    const pianoBus = bus(.9, .55), celloBus = bus(.8, .45), padBus = bus(.7, .7);
-    const celloTone = ctx.createBiquadFilter(); celloTone.type = 'lowpass'; celloTone.frequency.value = 2400; celloTone.Q.value = .5; celloTone.connect(celloBus);
-    const padTone = ctx.createBiquadFilter(); padTone.type = 'lowpass'; padTone.frequency.value = 1800; padTone.connect(padBus);
-    celloBus.gain.value = .2; padBus.gain.value = 0;
+    const drums = bus(1, .25), strings = bus(.9, .45), brass = bus(.85, .55), pads = bus(.6, .6);
+    // guitar: real DI notes → high-pass → drive → cabinet-style low-pass, kept discreet in the mix
+    const gtr = bus(.42, .2);
+    const gHP = ctx.createBiquadFilter(); gHP.type = 'highpass'; gHP.frequency.value = 85;
+    const drive = ctx.createWaveShaper(); { const k = 9, n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } drive.curve = c; drive.oversample = '4x'; }
+    const cab = ctx.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 3600; cab.Q.value = .8;
+    const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = -4; mid.Q.value = .9;
+    const pre = ctx.createGain(); pre.gain.value = 2.2;
+    pre.connect(gHP); gHP.connect(drive); drive.connect(cab); cab.connect(mid); mid.connect(gtr);
 
-    // real instruments, recorded: Salamander Grand Piano (CC BY 3.0, Alexander Holm) and the
-    // VSCO 2 Community Edition cello and violin sections (CC0, Versilian Studios). Loaded on first SOUND ON.
-    const BANK = { pf: [], vc: [], vn: [] };
+    const BANK = {};
     const FILES = {
-      pf: ['C', 'Ds', 'Fs', 'A'].flatMap(n => [1, 2, 3, 4, 5, 6].map(o => n + o)),
+      px: ['kick1', 'kick2', 'snare1', 'snare2', 'snare3', 'roll', 'crash1', 'crash2'],
+      tm: ['As1', 'Cs2', 'F2', 'Fs2'],
+      cs: ['C2', 'E2', 'G2', 'B2', 'D3', 'F3', 'A3', 'C4', 'E4', 'G4', 'B4', 'D5', 'F5'],
+      gt: ['E2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6', 'D6', 'Cs2'],
+      vs: ['G3', 'A3', 'B3', 'D4', 'Fs4', 'A4', 'C5', 'E5', 'G5', 'B5', 'D6'],
+      hn: ['A1', 'C2', 'Ds2', 'G2', 'As2', 'D3', 'F3', 'A3', 'C4', 'D5', 'F5'],
+      tp: ['F3', 'A3', 'C4', 'Ds4', 'G4', 'As4', 'D5', 'F5', 'A5', 'C6'],
+      tb: ['F2', 'Ds2', 'As2', 'D3', 'F3', 'C4', 'Cs4', 'Ds4', 'F4'],
       vc: ['C2', 'E2', 'G2', 'B2', 'D3', 'F3', 'A3', 'C4', 'E4', 'G4', 'B4', 'D5', 'F5'],
       vn: ['G3', 'A3', 'B3', 'D4', 'Fs4', 'A4', 'C5', 'E5', 'G5', 'B5', 'D6']
     };
-    const ready = Promise.all(Object.entries(FILES).flatMap(([ins, list]) => list.map(async n => {
-      const r = await fetch(`assets/score/${ins}_${n}.m4a`); const ab = await r.arrayBuffer();
-      const buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
-      BANK[ins].push({ m: N(n.replace('s', '#')), buf });
-    }))).then(() => Object.values(BANK).forEach(l => l.sort((x, y) => x.m - y.m)));
-    function voice(ins, m, t, dest, gain, maxDur) {
-      const l = BANK[ins]; if (!l.length) return null;
-      let best = l[0]; for (const z of l) if (Math.abs(z.m - m) < Math.abs(best.m - m)) best = z;
-      const src = ctx.createBufferSource(); src.buffer = best.buf; src.playbackRate.value = Math.pow(2, (m - best.m) / 12);
-      const g = ctx.createGain(); g.gain.value = gain; src.connect(g); g.connect(dest); src.start(t);
-      if (maxDur) src.stop(t + maxDur);
+    // robust loading: a few files at a time, each retried; one failed sample never silences the score
+    const one = async (ins, n) => {
+      for (let k = 0; k < 3; k++) {
+        try {
+          const r = await fetch(`assets/score/${ins}_${n}.m4a`); if (!r.ok) throw new Error(r.status);
+          const ab = await r.arrayBuffer();
+          const buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
+          (BANK[ins] = BANK[ins] || []).push({ n, m: ins === 'px' ? 0 : N(n.replace('s', '#')), buf }); return;
+        } catch (e) { await new Promise(w => setTimeout(w, 400 * (k + 1))); }
+      }
+    };
+    const load = async list => { const q = list.flatMap(ins => FILES[ins].map(n => [ins, n]));
+      await Promise.all(Array.from({ length: 5 }, async () => { while (q.length) await one(...q.shift()); })); };
+    const coreReady = load(['px', 'cs', 'gt', 'tm']);                         // the engine first
+    const ready = coreReady.then(() => load(['hn', 'tp', 'tb', 'vs', 'vc', 'vn']));   // the orchestra joins as it arrives
+
+    function play(ins, m, t, dest, gain, dur, atk = .005, rel = .12, rate = 1) {
+      const l = BANK[ins]; if (!l || !l.length) return null;
+      let z = l[0]; for (const c of l) if (Math.abs(c.m - m) < Math.abs(z.m - m)) z = c;
+      const src = ctx.createBufferSource(); src.buffer = z.buf; src.playbackRate.value = rate * Math.pow(2, (m - z.m) / 12);
+      const g = ctx.createGain(); src.connect(g); g.connect(dest);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + atk);
+      if (dur) { g.gain.setValueAtTime(gain, t + Math.max(atk, dur)); g.gain.linearRampToValueAtTime(0, t + dur + rel); src.start(t); src.stop(t + dur + rel + .05); }
+      else src.start(t);
       return g;
     }
-    function piano(n, t, vel) {
-      const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 1200 + vel * 7000; tone.connect(pianoBus);
-      voice('pf', N(n), t, tone, .55 * vel * vel + .08, 9);
-    }
-    function cello(n, t, dur, vel) {
-      let m = N(n); if (m < 33) m += 12;
-      const short = dur < 1.5, atk = short ? .03 : .9, rel = short ? .28 : 2.4;
-      const g = voice('vc', m, t, celloTone, 0, dur + rel + .2); if (!g) return;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.7 * vel, t + atk);
-      g.gain.setValueAtTime(.7 * vel, t + Math.max(atk, dur - .1)); g.gain.linearRampToValueAtTime(0, t + dur + rel);
-    }
-    function pad(notes, t, dur) {
-      notes.forEach(n => {
-        const g = voice('vn', N(n), t, padTone, 0, dur + 3); if (!g) return;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + 2.2);
-        g.gain.setValueAtTime(.32, t + dur - .3); g.gain.linearRampToValueAtTime(0, t + dur + 2.6);
-      });
-    }
-
-    // the music — a comeback, not a lament. D major throughout, carried by a moving piano ostinato.
-    // each bar: bass, ostinato tones (8 eighths), melody [beat, note], cello, string bed
-    const SECTIONS = {
-      past: [   // searching, warm: vi – IV – I – V, the theme stated quietly
-        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'F#4'], [2, 'D5'], [3, 'C#5']], ['B2'], null],
-        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'B4'], [2, 'D5']], ['G2'], null],
-        ['D2', ['D3', 'A3', 'D4', 'F#4'], [[0, 'A4'], [2, 'F#4'], [3, 'A4']], ['D3'], null],
-        ['A1', ['A2', 'E3', 'A3', 'C#4'], [[0, 'E5'], [2, 'C#5']], ['A2'], null] ],
-      fracture: [  // the turn: the bass climbs, the cellos drive, the melody reaches up
-        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'B4'], [1, 'D5'], [2, 'G5'], [3, 'F#5']], ['G2', 'G2', 'G2', 'G2'], ['B4', 'D5']],
-        ['A1', ['A2', 'E3', 'A3', 'C#4'], [[0, 'C#5'], [1, 'E5'], [2, 'A5'], [3, 'G5']], ['A2', 'A2', 'A2', 'A2'], ['C#5', 'E5']],
-        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'D5'], [1, 'F#5'], [2, 'B5'], [3, 'A5']], ['B2', 'B2', 'B2', 'B2'], ['D5', 'F#5']],
-        ['C#2', ['A2', 'E3', 'A3', 'E4'], [[0, 'E5'], [1, 'A5'], [2, 'C#6'], [3.5, 'E5']], ['C#3', 'C#3', 'E3', 'E3'], ['E5', 'A5']] ],
-      present: [   // redemption: the full theme, high and open, strings in full
-        ['D2', ['D3', 'A3', 'D4', 'F#4'], [[0, 'F#5'], [1.5, 'E5'], [2, 'D5'], [3, 'E5']], ['D3'], ['D5', 'F#5', 'A5']],
-        ['C#2', ['A2', 'E3', 'A3', 'C#4'], [[0, 'E5'], [1.5, 'D5'], [2, 'C#5'], [3, 'A4']], ['E3'], ['C#5', 'E5', 'A5']],
-        ['B1', ['B2', 'F#3', 'B3', 'D4'], [[0, 'D5'], [1.5, 'C#5'], [2, 'B4'], [3, 'F#5']], ['F#3'], ['B4', 'D5', 'F#5']],
-        ['G1', ['G2', 'D3', 'G3', 'B3'], [[0, 'G5'], [1.5, 'F#5'], [2, 'E5'], [2.5, 'D5'], [3, 'E5']], ['G3'], ['B4', 'D5', 'G5']] ]
+    const hit = (name, t, gain, dur) => { const l = BANK.px; if (!l) return; const z = l.find(c => c.n === name); if (!z) return;
+      const src = ctx.createBufferSource(); src.buffer = z.buf; const g = ctx.createGain(); g.gain.value = gain; src.connect(g); g.connect(drums); src.start(t);
+      if (dur) { g.gain.setValueAtTime(gain, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .15); src.stop(t + dur + .2); } };
+    const kick = (t, v) => hit(Math.random() < .5 ? 'kick1' : 'kick2', t, .9 * v, .45);
+    const snare = (t, v) => hit(['snare1', 'snare2', 'snare3'][Math.random() * 3 | 0], t, .55 * v);
+    const timp = (n, t, v) => play('tm', N(n), t, drums, .9 * v, 1.6, .003, .6);
+    const power = (root, t, dur, v, muted) => {      // root + fifth + octave, played as a guitarist would
+      const m = N(root); [0, 7, 12].forEach((iv, i) => play('gt', m + iv, t + i * .004, pre, (muted ? .5 : .62) * v, dur, .002, muted ? .05 : .25));
     };
-    const BEAT = 60 / 76, BAR = BEAT * 4;
-    let section = 'past', bar = 0, nextBar = 0, timer = 0, playing = false, p = storyP;
-    const sectionFor = v => v < .12 ? 'past' : v < .5 ? 'fracture' : 'present';
-    const OST = [0, 2, 1, 3, 2, 1, 3, 2];
+    const spic = (ins, n, t, v) => play(ins, N(n), t, strings, .5 * v, .16, .003, .08);
+    const longNote = (ins, n, t, dur, v, dest) => play(ins, N(n), t, dest, v, dur, .25, .5);
 
-    function scheduleBar(t) {
+    // a snare roll that swells as the visitor approaches the reveal
+    let rollSrc = null, rollGain = null;
+    function rollTo(level) {
+      if (!BANK.px) return;
+      if (level > .01 && !rollSrc) { const z = BANK.px.find(c => c.n === 'roll'); if (!z) return;
+        rollSrc = ctx.createBufferSource(); rollSrc.buffer = z.buf; rollSrc.loop = true; rollSrc.loopStart = .3; rollSrc.loopEnd = z.buf.duration - .3;
+        rollGain = ctx.createGain(); rollGain.gain.value = 0; rollSrc.connect(rollGain); rollGain.connect(drums); rollSrc.start(); }
+      if (rollGain) rollGain.gain.setTargetAtTime(level * .28, ctx.currentTime, .15);
+      if (level <= .01 && rollSrc) { const s0 = rollSrc; setTimeout(() => { try { s0.stop(); } catch (e) {} }, 600); rollSrc = null; }
+    }
+
+    // ─── the music ───
+    const BPM = 120, STEP = 60 / BPM / 4;                       // sixteenth notes
+    const MUSIC = {
+      past:    { chords: ['D2', 'D2', 'Bb1', 'C2'] },
+      build:   { chords: ['Bb1', 'C2', 'G1', 'A1'], horns: [['D4', 'F4'], ['E4', 'G4'], ['D4', 'G4'], ['C#4', 'E4']] },
+      triumph: { chords: ['D2', 'A1', 'G1', 'Bb1'],
+        theme: [ [[0, 'A4', 6], [6, 'D5', 2], [8, 'F#5', 8]],
+                 [[0, 'E5', 6], [6, 'C#5', 2], [8, 'A4', 8]],
+                 [[0, 'B4', 4], [4, 'D5', 4], [8, 'G5', 8]],
+                 [[0, 'F5', 6], [6, 'G5', 2], [8, 'G5', 4], [12, 'E5', 4]] ],
+        voicing: [['D4', 'F#4', 'A4'], ['C#4', 'E4', 'A4'], ['B3', 'D4', 'G4'], ['Bb3', 'D4', 'F4']] }
+    };
+    const third = { D: 'F#', A: 'C#', G: 'B', Bb: 'D', C: 'E' };
+    const up = (n, k) => { const m = N(n) + k; return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][m % 12] + (Math.floor(m / 12) - 1); };
+    let section = 'past', bar = 0, step = 0, nextT = 0, timer = 0, playing = false, p = storyP, intro = 0;
+    const sectionFor = v => v < .1 ? 'past' : v < .4 ? 'build' : 'triumph';
+
+    function scheduleStep(t) {
       const want = sectionFor(p);
-      if (want !== section) {
-        if (want === 'fracture' && section === 'past') { piano('G1', t, .6); }   // the turn begins
-        section = want; bar = 0;
+      // move to the build on a bar line; the reveal lands on the very next beat
+      if (want !== section && (step === 0 || (want === 'triumph' && step % 4 === 0))) {
+        if (want === 'triumph') { impact(t); stage.gain.cancelScheduledValues(t); stage.gain.setValueAtTime(1, t); }
+        else if (want === 'past') stage.gain.setTargetAtTime(.5, t, .8);
+        section = want; bar = 0; step = 0; rollTo(0);
       }
-      const [bass, tones, mel, cl, bed] = SECTIONS[section][bar % 4];
-      const lift = section === 'present' ? 1 : section === 'fracture' ? .85 : .68;
-      piano(bass, t, .5 * lift);
-      if (section === 'present') piano(bass.replace(/\d/, d => +d + 1), t, .32);   // octave weight in the redemption
-      OST.forEach((ix, i) => piano(tones[ix], t + i * BEAT / 2 + (Math.random() - .5) * .012, (i % 2 ? .24 : .32) * lift + (i === 0 ? .06 : 0)));
-      mel.forEach(([b, n]) => piano(n, t + b * BEAT, .56 * lift + Math.random() * .05));
-      if (cl.length > 1) cl.forEach((n, i) => cello(n, t + i * BEAT, BEAT * .85, .75));   // driving pulse
-      else cello(cl[0], t, BAR, section === 'past' ? .6 : .9);
-      if (bed) pad(bed, t, BAR);
-      bar++;
+      const M = MUSIC[section], root = M.chords[bar % 4], bt = step / 4;
+      const r = root.replace(/\d/, ''), bass = up(root, 12), oct = up(root, 24);
+      const lift = Math.min(1, .55 + intro * .08);
+      if (section === 'past') {
+        if (step % 2 === 0) spic('cs', step % 8 === 6 ? oct : bass, t, .8 * lift);
+        if (step % 2 === 0) power(up(root, 12), t, STEP * 1.6, .55 * lift, true);
+        if (step === 0 || step === 8) kick(t, .55 * lift);
+        if (step === 10 && bar % 2 === 1) kick(t, .4);
+      }
+      if (section === 'build') {
+        spic('cs', step % 4 === 2 ? oct : bass, t, .85);
+        if (step % 2 === 0) spic('vs', up(root, [24, 31, 36, 28][(step / 2) % 4] + (r === 'A' && step > 8 ? 0 : 0)), t, .55);
+        if (step % 2 === 0) power(up(root, 12), t, STEP * 1.6, .7, true);
+        if (step === 0) { timp(root, t, .8); kick(t, .8); }
+        if (step === 8) kick(t, .65);
+        if (bar % 4 === 3 && step >= 8) snare(t, .22 + (step - 8) * .04);     // a fill into the next phrase
+        if (step === 0 && M.horns) M.horns[bar % 4].forEach(n => longNote('hn', n, t, STEP * 15, .32, brass));
+        if (step === 0) longNote('tb', up(root, 12), t, STEP * 15, .28, brass);
+        if (step === 0) longNote('vc', bass, t, STEP * 15, .3, pads);
+      }
+      if (section === 'triumph') {
+        spic('cs', step % 4 === 2 ? oct : bass, t, .9);
+        if (step % 2 === 0) spic('vs', up(root, [24, 28, 31, 36][(step / 2) % 4] - (r === 'Bb' || r === 'G' ? 0 : 0)), t, .6);
+        if (step % 2 === 0) power(up(root, 12), t, STEP * 1.7, .62, true);
+        if (step === 0) power(up(root, 12), t, STEP * 7, .8, false);
+        if (step === 0 || step === 6 || step === 8 || step === 11) kick(t, step === 0 ? 1 : .75);
+        if (step === 4 || step === 12) snare(t, 1);
+        if (step === 0 && bar % 4 === 0) hit('crash2', t, .5);
+        if (step === 0) timp(root, t, .7);
+        // bar 4 of the phrase: Bb then C, the lift back home to D
+        const chordNow = (bar % 4 === 3 && step >= 8) ? 'C2' : root;
+        if (step === 0 || (bar % 4 === 3 && step === 8)) {
+          const v = bar % 4 === 3 && step === 8 ? ['C4', 'E4', 'G4'] : M.voicing[bar % 4];
+          v.forEach(n => longNote('hn', n, t, STEP * (bar % 4 === 3 ? 7 : 15), .34, brass));
+          longNote('tb', up(chordNow, 12), t, STEP * (bar % 4 === 3 ? 7 : 15), .34, brass);
+          v.forEach(n => longNote('vn', up(n, 12), t, STEP * (bar % 4 === 3 ? 7 : 15), .2, pads));
+          longNote('vc', up(chordNow, 12), t, STEP * (bar % 4 === 3 ? 7 : 15), .32, pads);
+        }
+        M.theme[bar % 4].forEach(([s0, n, len]) => { if (s0 === step) { longNote('tp', n, t, STEP * len - .04, .42, brass); longNote('hn', up(n, -12), t, STEP * len - .04, .26, brass); } });
+      }
+      step++; if (step === 16) { step = 0; bar++; intro++; }
+    }
+    function impact(t) {   // the impossible, overcome: everything lands together on the beat
+      hit('crash1', t, .8); kick(t, 1.1); timp('D2', t, 1); timp('D2', t + .004, .5);
+      power('D3', t, STEP * 12, 1, false);
+      ['D3', 'A3', 'D4', 'F#4'].forEach(n => longNote('hn', n, t, STEP * 14, .4, brass));
+      longNote('tb', 'D3', t, STEP * 14, .45, brass);
     }
     function tick() {
-      while (nextBar < ctx.currentTime + .6) { scheduleBar(nextBar); nextBar += BAR; }
+      if (section === 'build') rollTo(Math.max(0, Math.min(1, (p - .26) / .14)));
+      while (nextT < ctx.currentTime + .25) { scheduleStep(nextT); nextT += STEP; }
     }
-    function colour() { // continuous: follows the scroll without waiting for the bar line
-      const now = ctx.currentTime;
-      celloBus.gain.setTargetAtTime(.2 + .55 * Math.min(1, p * 2.2), now, 1.2);
-      padBus.gain.setTargetAtTime(p < .12 ? 0 : .25 + .55 * Math.min(1, (p - .12) / .5), now, 1.6);
-      celloTone.frequency.setTargetAtTime(1600 + p * 3400, now, 1.5);
-      padTone.frequency.setTargetAtTime(1800 + p * 4200, now, 1.8);
-      wet.gain.setTargetAtTime(.42 - p * .16, now, 2);
+    function colour() {
+      if (section === 'build') { rollTo(Math.max(0, Math.min(1, (p - .26) / .14)));
+        stage.gain.setTargetAtTime(.55 + .2 * Math.min(1, (p - .1) / .3), ctx.currentTime, .3); }
     }
     return {
       set(on) {
         ctx.resume();
-        if (on && !playing) { playing = true; ready.then(() => { if (!playing) return; nextBar = Math.max(nextBar, ctx.currentTime + .1); tick(); timer = setInterval(tick, 150); colour(); }); }
-        if (!on && playing) { playing = false; clearInterval(timer); setTimeout(() => { if (!playing) ctx.suspend(); }, 2600); }
-        master.gain.setTargetAtTime(on ? 1.3 : 0, ctx.currentTime, on ? 1.4 : .6);
+        if (on && !playing) { playing = true; coreReady.then(() => { if (!playing) return; nextT = Math.max(nextT, ctx.currentTime + .08); tick(); timer = setInterval(tick, 40); }); }
+        if (!on && playing) { playing = false; clearInterval(timer); rollTo(0); setTimeout(() => { if (!playing) ctx.suspend(); }, 1600); }
+        master.gain.setTargetAtTime(on ? .5 : 0, ctx.currentTime, on ? .4 : .5);
       },
       story(v) { p = Math.max(0, Math.min(1, v)); colour(); },
       mood(t) { this.story(t < .5 ? .05 : .85); },
