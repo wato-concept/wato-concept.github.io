@@ -448,3 +448,13 @@ html:not(.js) .hero__story,html:not(.js) .hero__cue,html:not(.js) .hero__credit-
   .hero__cue{bottom:calc(var(--frame-inset) + 22px);left:calc(var(--frame-inset) + 20px)}
   .hero__credit--then{text-align:left!important}
 }
+
+/* Act I · place photographs in the archive plates, graded to the "past" palette */
+.archive-slot__plate--photo{place-items:end start}
+.archive-slot__plate--photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.55) contrast(1.06) brightness(.72);transform:scale(1.04);transition:transform 1.6s cubic-bezier(.2,.7,.2,1),filter 1.2s}
+.archive-slot__plate--photo:hover img,.archive-slot:focus-visible .archive-slot__plate--photo img{transform:scale(1);filter:sepia(.3) saturate(.75) contrast(1.06) brightness(.82)}
+.archive-slot__plate--photo::before{z-index:1;inset:0;border:0;background:linear-gradient(180deg,rgba(4,10,22,0) 45%,rgba(4,10,22,.82))}
+.archive-slot__plate--photo::after{z-index:2}
+.archive-slot__plate--photo .archive-slot__place{z-index:3;text-align:left;margin:0 0 34px 36px;color:rgba(232,236,235,.88)}
+.archive-slot__plate--photo .archive-slot__place::before{display:none}
+.a1__slot1 .archive-slot__plate--photo img{object-position:84% 50%}
