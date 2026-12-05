@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What Are the Odds? — The Journey of Mike Lindell · An Independent Concept</title>
+<meta name="description" content="An independent cinematic digital experience concept inspired by the autobiography What Are the Odds? From Crack Addict to CEO. Not affiliated with or endorsed by Mike Lindell.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#040911">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What Are the Odds? — An Independent Digital Experience Concept">
+<meta property="og:description" content="One life. Against all odds. A cinematic concept by Miami iX.">
+<meta property="og:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53511570723)(cropped)(1).jpg?width=1200">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://commons.wikimedia.org">
+<link rel="preconnect" href="https://upload.wikimedia.org">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53511570723)(cropped)(1).jpg?width=1400" fetchpriority="high">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.add(matchMedia("(prefers-reduced-motion: reduce)").matches?"reduced":"js")</script>
+</head>
+<body class="is-loading">
+<a class="skip" href="#act-1">Skip to the story</a>
+
+<!-- Film grain -->
+<canvas class="grain" aria-hidden="true"></canvas>
+
+<!-- The frame: the cover's passe-partout, drawn around the viewport -->
+<div class="frame" aria-hidden="true">
+  <i class="frame__t"></i><i class="frame__r"></i><i class="frame__b"></i><i class="frame__l"></i>
+</div>
+
+<!-- Interface -->
+<header class="ui">
+  <div class="ui__left"><a class="ui__mark" href="#top" aria-label="Back to the opening">W<span>·</span>A<span>·</span>T<span>·</span>O</a><span class="ui__seal">Independent concept · Not the official website</span></div>
+  <div class="ui__right">
+    <button class="ui__btn" id="soundBtn" aria-pressed="false" aria-label="Turn sound on">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ui__lbl">Sound off</span>
+    </button>
+    <button class="ui__btn" id="indexBtn" aria-expanded="false" aria-controls="chapters">Chapters</button>
+  </div>
+</header>
+
+<nav class="rail" aria-label="Story progress">
+  <div class="rail__line"><i class="rail__fill"></i><i class="rail__dot"></i></div>
+  <p class="rail__now" aria-live="polite"><span class="rail__num">00</span><span class="rail__name">Opening</span></p>
+</nav>
+
+<div class="chapters" id="chapters" hidden>
+  <div class="chapters__inner">
+    <p class="chapters__kicker">The Story in Seven Movements</p>
+    <ol>
+      <li><a href="#top"><span>00</span>What Are the Odds?</a></li>
+      <li><a href="#act-1"><span>I</span>The Man Before the Name</a></li>
+      <li><a href="#act-2"><span>II</span>Into the Darkness</a></li>
+      <li><a href="#act-3"><span>III</span>The Turning Point</a></li>
+      <li><a href="#act-4"><span>IV</span>Faith, Recovery &amp; Purpose</a></li>
+      <li><a href="#act-5"><span>V</span>Building MyPillow</a></li>
+      <li><a href="#archive"><span>◦</span>The Living Archive</a></li>
+      <li><a href="#act-6"><span>VI</span>The Man Behind the Story</a></li>
+      <li><a href="#epilogue"><span>∞</span>Epilogue · The Book</a></li>
+    </ol>
+  </div>
+</div>
+
+<main>
+
+<!-- ═════════ HERO · THE COVER COMES ALIVE ═════════ -->
+<section class="hero" id="top" data-chapter="00|Opening" aria-labelledby="hero-title">
+  <div class="hero__stage">
+    <div class="hero__halo" aria-hidden="true"><i class="halo halo--outer"></i><i class="halo halo--core"></i></div>
+    <figure class="hero__portrait">
+      <div class="hero__layer hero__layer--shadow" aria-hidden="true"></div>
+      <img class="hero__img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53511570723)(cropped)(1).jpg?width=1400" alt="Portrait of Mike Lindell looking directly into the camera, dark suit, cool blue light." width="1400" height="1867" fetchpriority="high">
+      <div class="hero__layer hero__layer--grade" aria-hidden="true"></div>
+      <div class="hero__layer hero__layer--light" aria-hidden="true"></div>
+    </figure>
+    <div class="hero__ring" aria-hidden="true"></div>
+    <p class="hero__bridge" aria-hidden="true">Before the name, there was a town.<small>Minnesota · 1961</small></p>
+
+    <div class="hero__type">
+      <p class="hero__eyebrow"><span>An autobiographical experience</span></p>
+      <h1 class="hero__title" id="hero-title">
+        <span class="line"><span class="word">What</span> <span class="word">Are</span></span>
+        <span class="line"><span class="word">the</span> <span class="word">Odds?</span></span>
+      </h1>
+      <p class="hero__sub"><em>One life. Against all odds.</em><br>The extraordinary journey of Mike Lindell.</p>
+      <a class="hero__cta" href="#act-1"><span>Explore the Story</span><i aria-hidden="true"></i></a>
+    </div>
+    <p class="hero__credit">Portrait · Gage Skidmore, 2024 · CC BY-SA 2.0</p>
+  </div>
+</section>
+
+<!-- ═════════ ACT I ═════════ -->
+<section class="act act-1" id="act-1" data-chapter="I|The Man Before the Name" aria-labelledby="a1-title">
+  <header class="act__head">
+    <p class="kicker"><span>Act I</span></p>
+    <h2 class="act__title" id="a1-title">The Man<br><em>Before</em> the Name</h2>
+  </header>
+
+  <div class="a1__year" aria-hidden="true"><span>19</span><span>61</span></div>
+
+  <div class="a1__grid">
+    <div class="a1__text">
+      <p class="lede">Mankato, Minnesota.<br>June 28, 1961.</p>
+      <p>Michael James Lindell grows up in Chaska and Carver — small river towns southwest of Minneapolis.</p>
+      <p class="aside">By his own account, the gambling begins in his teens.</p>
+    </div>
+
+    <figure class="archive-slot a1__slot1" tabindex="0">
+      <div class="archive-slot__plate"><p class="archive-slot__place">Chaska<small>Minnesota · 1960s</small></p></div>
+      <figcaption><b>Archive · Family photograph</b> Chaska, Minnesota, 1960s–70s. Reserved for original material from the Lindell family archive.</figcaption>
+    </figure>
+
+    <div class="a1__text a1__text--b">
+      <p class="mono-date">1979</p>
+      <p>He enrolls at the University of Minnesota. A few months later, he walks away.</p>
+      <p class="mono-date">1980s</p>
+      <p>Then the hustle. Carpet cleaning. Lunch wagons. Bars and restaurants in Carver County — and a small-town tavern whose regulars would one day fill the pages of his book.</p>
+    </div>
+
+    <figure class="archive-slot a1__slot2" tabindex="0">
+      <div class="archive-slot__plate archive-slot__plate--wide"><p class="archive-slot__place">Carver County<small>The tavern years · 1980s</small></p></div>
+      <figcaption><b>Archive · The tavern years</b> Carver County, 1980s. Reserved for original material.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ═════════ ACT II ═════════ -->
+<section class="act act-2" id="act-2" data-chapter="II|Into the Darkness" aria-labelledby="a2-title">
+  <div class="a2__pin">
+    <div class="a2__spot" aria-hidden="true"></div>
+    <header class="a2__head">
+      <p class="kicker"><span>Act II</span></p>
+      <h2 class="act__title" id="a2-title">Into the<br>Darkness</h2>
+    </header>
+    <ol class="a2__lines">
+      <li><span class="a2__when">His twenties</span>Cocaine.</li>
+      <li><span class="a2__when">The 1990s</span>Crack.</li>
+      <li><span class="a2__when">Las Vegas</span>Fortunes won at the tables — and lost, as he tells it.</li>
+      <li><span class="a2__when">The bottom</span>Failed rehabs. A jail cell. A foreclosed house.</li>
+      <li><span class="a2__when">The cost</span>A twenty-year marriage, undone by addiction.</li>
+      <li class="a2__last">By any measure, the odds were gone.</li>
+    </ol>
+    <p class="a2__src">Sources: the author's account in <em>What Are the Odds?</em> as summarized by its publisher; public biographical records.</p>
+  </div>
+</section>
+
+<!-- ═════════ ACT III · THE TURNING POINT / THE APERTURE ═════════ -->
+<section class="act act-3" id="act-3" data-chapter="III|The Turning Point" aria-labelledby="a3-title">
+  <div class="a3__pin">
+    <div class="a3__bg" aria-hidden="true"></div>
+    <div class="a3__halo" aria-hidden="true"></div>
+    <figure class="a3__portrait">
+      <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_(53809176191)(cropped).jpg?width=1300" alt="Mike Lindell in a dark suit, gaze lifted, in soft directional light." loading="lazy" width="1300" height="1730">
+      <figcaption>Mike Lindell, 2024 · Gage Skidmore · CC BY-SA 2.0</figcaption>
+    </figure>
+    <header class="a3__head">
+      <p class="kicker"><span>Act III</span></p>
+      <h2 class="act__title" id="a3-title">The Turning<br>Point</h2>
+    </header>
+    <div class="a3__beats">
+      <p class="a3__beat a3__beat--1"><span class="a3__year">2009</span></p>
+      <p class="a3__beat a3__beat--2">He says it came through prayer.</p>
+      <p class="a3__beat a3__beat--3"><em>The man who could not stop —</em><br>stopped.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ ACT IV ═════════ -->
+<section class="act act-4" id="act-4" data-chapter="IV|Faith, Recovery &amp; Purpose" aria-labelledby="a4-title">
+  <div class="a4__wrap">
+    <header class="act__head act__head--light">
+      <p class="kicker"><span>Act IV</span></p>
+      <h2 class="act__title" id="a4-title">Faith,<br>Recovery<br><em>&amp; Purpose</em></h2>
+    </header>
+
+    <figure class="a4__portrait reveal-halo">
+      <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_by_Gage_Skidmore.jpg?width=1300" alt="Mike Lindell smiling broadly, in a suit and tie." loading="lazy" width="1300" height="1680">
+      <figcaption>Mike Lindell, 2020 · Gage Skidmore · CC BY-SA 3.0</figcaption>
+    </figure>
+
+    <div class="a4__text">
+      <p class="lede lede--ink">Recovery, in his telling, is not a method. It is a meeting.</p>
+      <p>The book describes a God who <q>relentlessly chased him down</q> — and a man who went from casual believer to passionate evangelist.</p>
+      <p>In 2019, he put the story in print. Proceeds from the first pre-sales were set aside to help launch the Lindell Recovery Network, a resource for people fighting addiction.</p>
+      <p class="aside aside--ink">“Relentlessly chased him down” — from the publisher’s description of <em>What Are the Odds?</em></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ ACT V · THE TIMELINE OF A LIFE ═════════ -->
+<section class="act act-5" id="act-5" data-chapter="V|Building MyPillow" aria-labelledby="a5-title">
+  <div class="a5__pin">
+    <header class="a5__head">
+      <p class="kicker"><span>Act V</span></p>
+      <h2 class="act__title" id="a5-title">Building<br>MyPillow</h2>
+      <p class="a5__hint" aria-hidden="true">Scroll to travel through the years →</p>
+    </header>
+    <div class="a5__track">
+      <article class="tl">
+        <p class="tl__year">2004</p>
+        <h3>An invention</h3>
+        <p>A pillow filled with interlocking pieces of shredded open-cell foam. He says he tested 94 foams before choosing one.</p>
+      </article>
+      <article class="tl">
+        <p class="tl__year">All in</p>
+        <h3>Four bars, one mortgage</h3>
+        <p>To fund it, he sells the four bars he owns in Carver County and mortgages his house. The first pillows are sewn by hand, with his family.</p>
+      </article>
+      <article class="tl">
+        <p class="tl__year">2005</p>
+        <h3>The first sale</h3>
+        <p>A kiosk at Eden Prairie Center, a mall outside Minneapolis. For six years: kiosks, state fairs, trade shows.</p>
+      </article>
+      <article class="tl">
+        <p class="tl__year">2009</p>
+        <h3>My Pillow, Inc.</h3>
+        <p>The same year he says he got sober, the company is incorporated in Chaska, Minnesota.</p>
+      </article>
+      <article class="tl tl--big">
+        <p class="tl__year">10·2011</p>
+        <h3>Thirty minutes</h3>
+        <p>An infomercial shot in a single day before a live studio audience, at a cost of $500,000. Two years later, it airs about 200 times a day.</p>
+      </article>
+      <article class="tl">
+        <p class="tl__year">2012</p>
+        <h3>A front door</h3>
+        <p>The first MyPillow retail store opens in Burnsville, Minnesota.</p>
+      </article>
+      <article class="tl">
+        <p class="tl__year">2015</p>
+        <h3>6,261</h3>
+        <p>Participants in a Guinness World Record pillow fight at a St. Paul Saints game, sponsored by MyPillow.</p>
+      </article>
+      <article class="tl tl--stat">
+        <p class="tl__year"><span data-count="41">41</span>M+</p>
+        <h3>Pillows sold</h3>
+        <p>Made in a 70,000 sq ft plant in Shakopee, Minnesota — about 25,000 pillows a day.</p>
+      </article>
+    </div>
+    <p class="a5__src">Sources: public company records and press coverage compiled on Wikipedia; publisher biography. Figures as last reported.</p>
+  </div>
+</section>
+
+<!-- ═════════ THE LIVING ARCHIVE ═════════ -->
+<section class="archive" id="archive" data-chapter="◦|The Living Archive" aria-labelledby="ar-title">
+  <header class="archive__head">
+    <p class="kicker"><span>The Living Archive</span></p>
+    <h2 class="act__title" id="ar-title">A Public Life,<br><em>in Frames</em></h2>
+    <p class="archive__note">Every photograph credited and licensed. Select a frame to see its record.</p>
+  </header>
+  <div class="archive__field">
+    <div class="archive__grid" id="archiveGrid"><!-- built by app.js from the photo register --></div>
+  </div>
+</section>
+
+<!-- ═════════ ACT VI ═════════ -->
+<section class="act act-6" id="act-6" data-chapter="VI|The Man Behind the Story" aria-labelledby="a6-title">
+  <figure class="a6__portrait">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_2023_by_Gage_Skidmore.jpg?width=1600" alt="Close portrait of Mike Lindell, mustache, dark suit, red-striped tie." loading="lazy" width="1600" height="2095">
+    <figcaption>Mike Lindell, 2023 · Gage Skidmore · CC BY-SA 2.0</figcaption>
+  </figure>
+  <div class="a6__text">
+    <p class="kicker"><span>Act VI</span></p>
+    <h2 class="act__title" id="a6-title">The Man<br>Behind the<br><em>Story</em></h2>
+    <p class="a6__roles"><span>Inventor</span><span>Entrepreneur</span><span>Evangelist</span><span>Author</span></p>
+    <p>Since 2020, one of the most debated figures in American public life.</p>
+    <p class="lede">The story underneath begins long before — in a small Minnesota town, against odds no one would have taken.</p>
+  </div>
+</section>
+
+<!-- ═════════ EPILOGUE ═════════ -->
+<section class="epilogue" id="epilogue" data-chapter="∞|Epilogue" aria-labelledby="ep-title">
+  <div class="ep__cover">
+    <div class="ep__frame">
+      <div class="ep__halo" aria-hidden="true"></div>
+      <img class="ep__img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mike_Lindell_2022_(52044060954)_(cropped).jpg?width=1300" alt="Mike Lindell smiling, echoing the portrait on his book cover." loading="lazy" width="1131" height="1509">
+      <h2 class="ep__title" id="ep-title">What Are the Odds?</h2>
+      <p class="ep__sub">From crack addict to CEO<br><b>Mike Lindell</b></p>
+    </div>
+    <p class="ep__credit">Portrait · Matt Johnson, 2022 · CC BY 2.0</p>
+  </div>
+
+  <div class="ep__book">
+    <p class="kicker"><span>The Source</span></p>
+    <div class="ep__bookrow">
+      <img class="ep__bookcover" src="https://broadstreetpublishing.com/wp-content/uploads/2020/10/9781734283402-scaled.jpg" alt="Cover of the book What Are the Odds? From Crack Addict to CEO by Mike Lindell." loading="lazy" width="1812" height="2560">
+      <dl class="ep__facts">
+        <div><dt>Title</dt><dd><em>What Are the Odds? From Crack Addict to CEO</em></dd></div>
+        <div><dt>Author</dt><dd>Mike Lindell</dd></div>
+        <div><dt>Foreword</dt><dd>Dr. Ben Carson</dd></div>
+        <div><dt>First edition</dt><dd>Lindell Publishing, Chaska, Minnesota · 2019</dd></div>
+        <div><dt>Later edition</dt><dd>BroadStreet Publishing · 2020 · 336 pages</dd></div>
+        <div><dt>ISBN</dt><dd>978-1-7342834-0-2 (hardcover) · 978-1-7342834-1-9 (softcover)</dd></div>
+      </dl>
+    </div>
+    <p class="ep__note">This experience is an original editorial interpretation. The full story — in his own words — lives in the book.</p>
+  </div>
+
+  <footer class="foot">
+    <p class="foot__sig">An independent digital experience concept by <b>Miami iX</b>.</p>
+    <p class="foot__legal">Not affiliated with, commissioned, approved or endorsed by Mike Lindell, MyPillow, Inc., or their publishers. Editorial text is original. Book cover shown for identification. <button class="linkbtn" id="creditsBtn">Photo credits &amp; sources</button></p>
+    <p class="foot__arch">Creative Direction · Marcos Vorn, Digital Structures Architect</p>
+  </footer>
+</section>
+
+</main>
+
+<!-- Lightbox / credits dialogs -->
+<dialog class="lightbox" id="lightbox" aria-label="Archive photograph">
+  <button class="lightbox__close" data-close aria-label="Close">Close</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</dialog>
+
+<dialog class="credits" id="credits" aria-labelledby="credits-title">
+  <button class="lightbox__close" data-close aria-label="Close">Close</button>
+  <h2 id="credits-title">Photo Credits &amp; Sources</h2>
+  <ul id="creditsList"></ul>
+  <h3>Sources for the narrative</h3>
+  <ul>
+    <li>BroadStreet Publishing — book description and author biography, <em>What Are the Odds?</em> (2020 edition).</li>
+    <li>PR Newswire, “New Book Tells MyPillow CEO Mike Lindell’s Life Story” (August 2019).</li>
+    <li>WorldCat record OCLC 1137344033 — Lindell Publishing, Chaska, MN, 2019; foreword by Ben Carson.</li>
+    <li>Wikipedia — “Mike Lindell” and “MyPillow” (accessed December 2026), with their cited press sources.</li>
+  </ul>
+  <p class="credits__note">Photographs are color-graded and cropped for this concept. CC BY-SA adaptations remain under their original licenses.</p>
+</dialog>
+
+<noscript><style>.hero__type,.hero__img,.hero__halo{opacity:1!important;transform:none!important}</style></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
