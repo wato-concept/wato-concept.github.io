@@ -55,15 +55,15 @@
   .door .face::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(90vw, 900px); height: min(50vh, 420px);
           transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
           background: radial-gradient(closest-side, rgba(79,141,255,.16), transparent 70%); animation: breathe 5s ease-in-out infinite; }
-  .logo-v { display: none; width: min(78vw, 420px); }
-  @media (orientation: portrait) and (max-width: 820px) { .logo-h { display: none; } .logo-v { display: block; } }
+  .logo-v { display: none; width: min(78vw, 460px, 52vh); }
+  @media (orientation: portrait) { .logo-h { display: none; } .logo-v { display: block; } }
   @keyframes breathe { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
 
   /* botão invisível cobrindo a tela: qualquer clique/toque abre */
   #enter { position: absolute; inset: 0; z-index: 3; background: transparent; border: 0; cursor: pointer; }
   #enter:focus-visible { outline: 1px solid var(--blue-soft); outline-offset: -12px; }
   .hint { position: absolute; left: 0; right: 0; bottom: max(9vh, 48px); text-align: center; z-index: 2;
-          font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: rgba(217,221,228,.55);
+          font-size: clamp(11px, .6vw + 8px, 14px); letter-spacing: .42em; text-transform: uppercase; color: rgba(217,221,228,.55);
           animation: hint 2.8s ease-in-out infinite; pointer-events: none; transition: opacity 400ms ease; }
   .t-mouse { display: none; }
   @media (hover: hover) and (pointer: fine) { .t-mouse { display: inline; } .t-touch { display: none; } }
@@ -347,6 +347,8 @@ mountMedia(GRANT_CONFIG.media);
   }
   let noiseBuf, verb, delay;
   function init() {
+    // iPhone/iPad: toca mesmo com a chave de silencioso ligada, como um vídeo
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
