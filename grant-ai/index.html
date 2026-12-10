@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080a">
+<title>Grant AI</title>
+<style>
+  :root {
+    --bg: #07080a;            /* mesma cor de fundo dos arquivos de logo */
+    --blue: #4f8dff;
+    --blue-soft: rgba(79, 141, 255, .55);
+    --silver: #d9dde4;
+    --t-open: 1600ms;
+    --ease-door: cubic-bezier(.7, 0, .2, 1);
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--silver); overflow: hidden; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- Palco (o que aparece depois da abertura) ---------- */
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--bg); }
+  #stage .stage-backdrop {
+    position: absolute; inset: -40px; background-size: cover; background-position: center;
+    filter: blur(40px) brightness(.35) saturate(.8); transform: scale(1.1);
+  }
+  #stage .stage-frame {
+    position: relative; height: 100%; width: 100%; max-width: calc(100vh * var(--ar, .8));
+    transform: scale(1.12); opacity: 0;
+    transition: transform 2400ms var(--ease-out), opacity 900ms ease;
+  }
+  #stage .stage-frame::after {  /* vinheta nas bordas para fundir com o preto */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, var(--bg) 0, transparent 6%, transparent 94%, var(--bg) 100%);
+  }
+  #stage .stage-media { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; border: 0; }
+  body.opened #stage .stage-frame { transform: scale(1); opacity: 1; }
+  @media (max-aspect-ratio: 3/4) { #stage .stage-frame { max-width: none; } #stage .stage-frame::after { display: none; } }
+
+  /* ---------- Tela de entrada ---------- */
+  #intro { position: fixed; inset: 0; perspective: 1800px; z-index: 2; }
+  #intro.gone { visibility: hidden; }
+  .door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; background: var(--bg); backface-visibility: hidden; }
+  .door.left  { left: 0;  transform-origin: left center; }
+  .door.right { right: 0; transform-origin: right center; }
+  .door .face { position: absolute; top: 0; width: 100vw; height: 100%; display: grid; place-items: center; }
+  .door.left  .face { left: 0; }
+  .door.right .face { right: 0; }
+
+  .logo { width: min(68vw, 760px); height: auto; display: block; user-select: none; -webkit-user-drag: none;
+          position: relative; mix-blend-mode: lighten; }
+  /* brilho azul suave respirando atrás do logo */
+  .door .face::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(90vw, 900px); height: min(50vh, 420px);
+          transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+          background: radial-gradient(closest-side, rgba(79,141,255,.16), transparent 70%); animation: breathe 5s ease-in-out infinite; }
+  .logo-v { display: none; width: min(78vw, 420px); }
+  @media (orientation: portrait) and (max-width: 820px) { .logo-h { display: none; } .logo-v { display: block; } }
+  @keyframes breathe { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+  /* botão invisível cobrindo a tela: qualquer clique/toque abre */
+  #enter { position: absolute; inset: 0; z-index: 3; background: transparent; border: 0; cursor: pointer; }
+  #enter:focus-visible { outline: 1px solid var(--blue-soft); outline-offset: -12px; }
+  .hint { position: absolute; left: 0; right: 0; bottom: max(9vh, 48px); text-align: center; z-index: 2;
+          font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: rgba(217,221,228,.55);
+          animation: hint 2.8s ease-in-out infinite; pointer-events: none; transition: opacity 400ms ease; }
+  .t-mouse { display: none; }
+  @media (hover: hover) and (pointer: fine) { .t-mouse { display: inline; } .t-touch { display: none; } }
+  .door canvas.fx { position: absolute; top: 0; width: 100vw; height: 100%; display: block; }
+  .door.left canvas.fx { left: 0; } .door.right canvas.fx { right: 0; }
+
+  /* botão de som */
+  #sound { position: fixed; z-index: 6; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: flex; align-items: flex-end; gap: 3px;
+           height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04);
+           color: rgba(217,221,228,.75); cursor: pointer; font: inherit; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; align-items: center; }
+  #sound i { width: 2px; height: 4px; background: currentColor; border-radius: 1px; transition: height 300ms ease; }
+  #sound span { margin-left: 8px; }
+  #sound[aria-pressed="true"] { color: #fff; border-color: var(--blue-soft); }
+  #sound[aria-pressed="true"] i { animation: eq 900ms ease-in-out infinite; }
+  #sound[aria-pressed="true"] i:nth-child(2) { animation-delay: -300ms; } #sound[aria-pressed="true"] i:nth-child(3) { animation-delay: -600ms; } #sound[aria-pressed="true"] i:nth-child(4) { animation-delay: -150ms; }
+  @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+  @keyframes hint { 0%,100% { opacity: .35; } 50% { opacity: .85; } }
+
+  /* fresta de luz no centro (usada pelas portas) */
+  .seam { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; z-index: 1;
+          background: linear-gradient(180deg, transparent, var(--blue) 30%, #cfe0ff 50%, var(--blue) 70%, transparent);
+          box-shadow: 0 0 24px 6px var(--blue-soft); opacity: 0; transform: scaleY(0); }
+  /* linha de luz horizontal (usada pela janela), lembra o arco azul do logo */
+  .beam { position: fixed; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; z-index: 3;
+          background: linear-gradient(90deg, transparent, var(--blue) 25%, #e3ecff 50%, var(--blue) 75%, transparent);
+          box-shadow: 0 0 28px 6px var(--blue-soft); opacity: 0; transform: scaleX(0); pointer-events: none; }
+
+  body.opening .hint { opacity: 0; animation: none; }
+
+  /* ===== Efeito 1: PORTAS ===== */
+  body.fx-portas.opening .seam { animation: seam 700ms var(--ease-out) forwards; }
+  @keyframes seam { 0% { opacity: 0; transform: scaleY(0); } 60% { opacity: 1; transform: scaleY(1); } 100% { opacity: 1; transform: scaleY(1); } }
+  body.fx-portas.opening .door { transition: transform var(--t-open) var(--ease-door) 450ms, filter var(--t-open) ease 450ms; }
+  body.fx-portas.opening .door.left  { transform: rotateY(-105deg); filter: brightness(.25); }
+  body.fx-portas.opening .door.right { transform: rotateY(105deg);  filter: brightness(.25); }
+  body.fx-portas.opening .seam { transition: opacity 500ms ease 900ms; }
+  body.fx-portas.opened .seam { opacity: 0 !important; }
+
+  /* ===== Efeito 2: JANELA ===== */
+  body.fx-janela.opening .door canvas.fx { transition: opacity 700ms ease; opacity: 0; }
+  body.fx-janela.opening .door .face { transition: transform 900ms var(--ease-out), opacity 700ms ease; transform: scale(1.08); opacity: 0; }
+  body.fx-janela.opening .beam { animation: beam 1700ms var(--ease-out) forwards; }
+  @keyframes beam {
+    0%   { opacity: 0; transform: scaleX(0); }
+    35%  { opacity: 1; transform: scaleX(1); }
+    60%  { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1) scaleY(.5); }
+  }
+  body.fx-janela #stage { clip-path: inset(50% 0 50% 0); }
+  body.fx-janela.opening #stage { clip-path: inset(0 0 0 0); transition: clip-path 1300ms var(--ease-door) 650ms; }
+  body.fx-janela.opening .door { background: transparent; }
+
+  /* ---------- Controles discretos ---------- */
+  .controls { display: none; }
+  html.teste .controls, html.ended .controls { display: flex; }
+  html.ended:not(.teste) [data-fx] { display: none; }
+  #stage video.stage-media { object-fit: contain; }
+  .controls { position: fixed; z-index: 5; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); gap: 6px;
+              opacity: .55; transition: opacity 300ms ease; }
+  .controls:hover, .controls:focus-within { opacity: 1; }
+  .controls button { font: inherit; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver);
+                     background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
+                     padding: 7px 12px; cursor: pointer; }
+  .controls button[aria-pressed="true"] { border-color: var(--blue-soft); color: #fff; background: rgba(79,141,255,.12); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .door .face::before, .hint { animation: none; }
+    body.opening .door, body.opening .door .face, body.opening #stage { transition: opacity 500ms ease !important; transform: none !important; clip-path: none !important; }
+    body.opening #intro { opacity: 0; transition: opacity 500ms ease; }
+    .seam, .beam { display: none; }
+  }
+</style>
+</head>
+<body class="fx-portas">
+
+  <!-- Palco: hoje a foto; depois, o avatar falando (ver GRANT_CONFIG abaixo) -->
+  <main id="stage" aria-live="polite">
+    <div class="stage-backdrop"></div>
+    <div class="stage-frame"></div>
+  </main>
+
+  <!-- Tela de entrada: logo no centro, dividido em duas portas -->
+  <section id="intro" aria-label="Grant AI">
+    <div class="door left"><canvas class="fx" aria-hidden="true"></canvas><div class="face">
+      <img class="logo logo-h" src="assets/grant-ai-horizontal.webp" alt="Grant AI">
+      <img class="logo logo-v" src="assets/grant-ai-vertical.webp" alt="Grant AI">
+    </div></div>
+    <div class="door right"><canvas class="fx" aria-hidden="true"></canvas><div class="face" aria-hidden="true">
+      <img class="logo logo-h" src="assets/grant-ai-horizontal.webp" alt="">
+      <img class="logo logo-v" src="assets/grant-ai-vertical.webp" alt="">
+    </div></div>
+    <div class="seam"></div>
+    <p class="hint"><span class="t-touch">Tap to enter</span><span class="t-mouse">Click to enter</span></p>
+    <button id="enter" aria-label="Enter"></button>
+  </section>
+  <button id="sound" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><i></i><span>Sound</span></button>
+  <div class="beam"></div>
+
+  <nav class="controls" aria-label="Efeito de abertura">
+    <button data-fx="portas" aria-pressed="true">Portas</button>
+    <button data-fx="janela" aria-pressed="false">Janela</button>
+    <button id="replay" hidden>Repetir</button>
+  </nav>
+
+<script>
+/*
+  GRANT_CONFIG: troque aqui o que aparece depois da abertura.
+  - Foto:         { type: "image", src: "assets/grant-photo.webp" }
+  - Vídeo (atual): { type: "video", src: "assets/grant-intro.mp4", poster: "assets/grant-intro-poster.webp", aspect: 9/16 }
+  - Avatar ao vivo (HeyGen, D-ID, ElevenLabs etc.): { type: "iframe", src: "https://..." }
+    ou { type: "custom", mount: (frame) => { ...SDK do avatar... } }
+  O clique na entrada conta como gesto do usuário, então vídeo/avatar podem tocar com som.
+*/
+const GRANT_CONFIG = {
+  media: { type: "video", src: "assets/grant-intro.mp4", poster: "assets/grant-intro-poster.webp", aspect: 9 / 16 },
+  defaultFx: "portas"
+};
+
+const body = document.body;
+const frame = document.querySelector(".stage-frame");
+const backdrop = document.querySelector(".stage-backdrop");
+const intro = document.getElementById("intro");
+let mediaEl = null, opened = false;
+
+function mountMedia(m) {
+  frame.innerHTML = "";
+  if (m.aspect) document.documentElement.style.setProperty("--ar", m.aspect);
+  if (m.type === "image") {
+    mediaEl = Object.assign(document.createElement("img"), { src: m.src, alt: m.alt || "" });
+    backdrop.style.backgroundImage = `url("${m.src}")`;
+  } else if (m.type === "video") {
+    mediaEl = Object.assign(document.createElement("video"), { src: m.src, poster: m.poster || "", playsInline: true, preload: "auto" });
+    if (m.poster) backdrop.style.backgroundImage = `url("${m.poster}")`;
+  } else if (m.type === "iframe") {
+    mediaEl = Object.assign(document.createElement("iframe"), { src: "about:blank", allow: "autoplay; microphone; camera; fullscreen" });
+    mediaEl.dataset.src = m.src;
+  } else if (m.type === "custom") {
+    mediaEl = null; return;
+  }
+  mediaEl.className = "stage-media";
+  if (m.type === "video") mediaEl.addEventListener("ended", () => { document.documentElement.classList.add("ended"); document.getElementById("replay").hidden = false; });
+  frame.appendChild(mediaEl);
+}
+
+function startMedia(m) {
+  if (m.type === "video" && mediaEl) mediaEl.play().catch(() => { mediaEl.muted = true; mediaEl.play(); });
+  if (m.type === "iframe" && mediaEl) mediaEl.src = mediaEl.dataset.src;
+  if (m.type === "custom" && m.mount) m.mount(frame);
+}
+
+function setFx(fx) {
+  body.classList.remove("fx-portas", "fx-janela");
+  body.classList.add("fx-" + fx);
+  document.querySelectorAll("[data-fx]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fx === fx));
+}
+
+function open() {
+  if (opened) return; opened = true;
+  startMedia(GRANT_CONFIG.media);
+  body.classList.add("opening");
+  setTimeout(() => body.classList.add("opened"), 500);
+  setTimeout(() => { intro.classList.add("gone"); document.getElementById("replay").hidden = false; }, 2300);
+}
+
+function reset() {
+  opened = false;
+  document.documentElement.classList.remove("ended");
+  body.classList.remove("opening", "opened");
+  intro.classList.remove("gone");
+  document.getElementById("replay").hidden = true;
+  if (mediaEl && mediaEl.tagName === "VIDEO") { mediaEl.pause(); mediaEl.currentTime = 0; }
+  if (mediaEl && mediaEl.tagName === "IFRAME") mediaEl.src = "about:blank";
+}
+
+document.getElementById("enter").addEventListener("click", open);
+document.getElementById("replay").addEventListener("click", reset);
+document.querySelectorAll("[data-fx]").forEach(b => b.addEventListener("click", () => { reset(); setFx(b.dataset.fx); }));
+document.addEventListener("keydown", e => { if (!opened && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(); } });
+
+// #teste mostra os botões Portas / Janela / Repetir; #portas ou #janela fixa o efeito
+const tag = location.hash.slice(1);
+if (tag === "teste") document.documentElement.classList.add("teste");
+const urlFx = new URLSearchParams(location.search).get("fx") || tag;
+setFx(urlFx === "janela" || urlFx === "portas" ? urlFx : GRANT_CONFIG.defaultFx);
+mountMedia(GRANT_CONFIG.media);
+</script>
+<script>
+/* ================= Fundo animado: feixes de luz, grade e partículas ================= */
+{
+  const doors = [...document.querySelectorAll("canvas.fx")];
+  const off = document.createElement("canvas"), c = off.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, dpr = 1, t0 = performance.now(), running = true;
+  const parts = [], beams = [], streaks = [];
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight;
+    for (const cv of [off, ...doors]) { cv.width = W * dpr; cv.height = H * dpr; }
+    parts.length = 0;
+    const n = Math.round(Math.min(140, W * H / 9000));
+    for (let i = 0; i < n; i++) parts.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), s: Math.random() * 6 + 2, p: Math.random() * 6.28 });
+    beams.length = 0;
+    for (let i = 0; i < 5; i++) beams.push({ x: Math.random(), w: 60 + Math.random() * 160, sp: (Math.random() * .5 + .2) * (i % 2 ? 1 : -1), a: Math.random() * .5 + .35, tilt: (Math.random() - .5) * .5 });
+  }
+  addEventListener("resize", size); size();
+  const BPM = 112, beat = 60 / BPM;
+  function draw(now) {
+    const t = (now - t0) / 1000;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = "#07080a"; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = "lighter";
+    // pulso central, no tempo da música
+    const ph = (t % beat) / beat, pulse = Math.exp(-ph * 5);
+    let g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .55);
+    g.addColorStop(0, `rgba(60,120,255,${.10 + pulse * .07})`); g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // feixes de luz que varrem a tela
+    for (const b of beams) {
+      const x = ((b.x + t * b.sp * .03) % 1.4 + 1.4) % 1.4 * W - .2 * W;
+      c.save(); c.translate(x, H / 2); c.rotate(b.tilt + Math.sin(t * .2 + b.x * 9) * .08);
+      const lg = c.createLinearGradient(-b.w / 2, 0, b.w / 2, 0);
+      const a = b.a * (.06 + .04 * Math.sin(t * .7 + b.x * 20));
+      lg.addColorStop(0, "rgba(79,141,255,0)"); lg.addColorStop(.5, `rgba(120,170,255,${a})`); lg.addColorStop(1, "rgba(79,141,255,0)");
+      c.fillStyle = lg; c.fillRect(-b.w / 2, -H, b.w, H * 2);
+      c.fillStyle = `rgba(190,215,255,${a * 1.4})`; c.fillRect(-.5, -H, 1, H * 2);
+      c.restore();
+    }
+    // grade em perspectiva no chão
+    const hz = H * .74, vp = W / 2;
+    c.lineWidth = 1;
+    for (let i = 0; i < 14; i++) {
+      const k = ((i + (t * .35) % 1) / 14); const y = hz + (H - hz) * k * k;
+      c.strokeStyle = `rgba(79,141,255,${.03 + k * .10})`; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    for (let i = -12; i <= 12; i++) {
+      c.strokeStyle = "rgba(79,141,255,.06)"; c.beginPath(); c.moveTo(vp + i * 6, hz); c.lineTo(vp + i * W * .16, H); c.stroke();
+    }
+    g = c.createLinearGradient(0, hz - 2, 0, hz + 30); g.addColorStop(0, "rgba(140,190,255,.18)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g; c.fillRect(0, hz - 2, W, 32);
+    // traços de dados que cruzam a tela
+    if (Math.random() < .035) streaks.push({ y: Math.random() * H, x: Math.random() < .5 ? -200 : W + 200, v: (Math.random() * 900 + 600) * (Math.random() < .5 ? 1 : -1), l: Math.random() * 180 + 80 });
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const s = streaks[i]; if (s.x < -400 && s.v < 0 || s.x > W + 400 && s.v > 0) { streaks.splice(i, 1); continue; }
+      if (s.v > 0 && s.x < -300) s.x = -200; if (s.v < 0 && s.x > W + 300) s.x = W + 200;
+      s.x += s.v / 60;
+      const lg = c.createLinearGradient(s.x - Math.sign(s.v) * s.l, 0, s.x, 0);
+      lg.addColorStop(0, "rgba(120,170,255,0)"); lg.addColorStop(1, "rgba(200,225,255,.55)");
+      c.fillStyle = lg; c.fillRect(Math.min(s.x, s.x - Math.sign(s.v) * s.l), s.y, s.l, 1);
+    }
+    // partículas subindo
+    for (const p of parts) {
+      p.y -= (p.z * .35 + .08); if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+      const a = (.25 + .5 * p.z) * (.5 + .5 * Math.sin(t * 2 + p.p));
+      c.fillStyle = `rgba(170,205,255,${a * .55})`; c.fillRect(p.x, p.y, p.z * 1.6 + .4, p.z * 1.6 + .4);
+    }
+    for (const cv of doors) { const x = cv.getContext("2d"); x.drawImage(off, 0, 0); }
+    if (running && !reduce) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  // para de desenhar depois que a abertura termina
+  new MutationObserver(() => { const gone = document.getElementById("intro").classList.contains("gone");
+    if (gone) running = false; else if (!running) { running = true; requestAnimationFrame(draw); } })
+    .observe(document.getElementById("intro"), { attributes: true });
+}
+
+/* ================= Trilha sonora gerada no navegador (Web Audio) ================= */
+{
+  const btn = document.getElementById("sound");
+  let ctx, master, music, on = false, timer, step = 0, nextT = 0;
+  const BPM = 112, s16 = 60 / BPM / 4;
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  // A menor: Am(add9) · Fmaj7 · Dm9 · Em7  (4 compassos cada)
+  const chords = [[57, 60, 64, 71], [53, 57, 60, 64], [50, 57, 60, 65], [52, 55, 59, 62]];
+  const roots = [33, 29, 26, 28];
+  const arpPat = [0, 2, 1, 3, 2, 1, 3, 2];
+  function impulse(sec) {
+    const len = ctx.sampleRate * sec, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    return b;
+  }
+  let noiseBuf, verb, delay;
+  function init() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp).connect(ctx.destination);
+    music = ctx.createGain(); music.gain.value = 1; music.connect(master);
+    verb = ctx.createConvolver(); verb.buffer = impulse(3.2);
+    const vg = ctx.createGain(); vg.gain.value = .35; verb.connect(vg).connect(music);
+    delay = ctx.createDelay(); delay.delayTime.value = s16 * 3;
+    const fb = ctx.createGain(); fb.gain.value = .38; const dl = ctx.createBiquadFilter(); dl.frequency.value = 2400;
+    delay.connect(dl).connect(fb).connect(delay); dl.connect(music); dl.connect(verb);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function pad(notes, t, dur) {
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1500, t + dur * .5); f.frequency.linearRampToValueAtTime(600, t + dur); f.Q.value = 4;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + 1.2); g.gain.setValueAtTime(.05, t + dur - .6); g.gain.linearRampToValueAtTime(0, t + dur + .4);
+    f.connect(g); g.connect(music); g.connect(verb);
+    for (const n of notes) for (const det of [-9, 0, 8]) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = midi(n); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + .5); }
+  }
+  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .18); env(g, t, .003, .9, .32); o.connect(g).connect(music); o.start(t); o.stop(t + .4); }
+  function hat(t, v) { const n = ctx.createBufferSource(); n.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 8000; const g = ctx.createGain(); env(g, t, .001, v, .05); n.connect(f).connect(g).connect(music); n.start(t); n.stop(t + .08); }
+  function bass(n, t) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = "sawtooth"; o2.type = "sine"; o.frequency.value = o2.frequency.value = midi(n);
+    f.type = "lowpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(140, t + .16); env(g, t + .02, .01, .32, .17);
+    o.connect(f); o2.connect(f); f.connect(g).connect(music); o.start(t); o2.start(t); o.stop(t + .3); o2.stop(t + .3); }
+  function arp(n, t, v) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = "square"; o.frequency.value = midi(n);
+    f.type = "lowpass"; f.frequency.value = 2600; env(g, t, .004, v, .12); o.connect(f).connect(g); g.connect(music); g.connect(delay); o.start(t); o.stop(t + .2); }
+  function schedule() {
+    while (nextT < ctx.currentTime + .15) {
+      const bar = Math.floor(step / 16), ci = Math.floor(bar / 4) % 4, i = step % 16, section = Math.floor(bar / 8) % 2;
+      if (step % 64 === 0) pad(chords[ci], nextT, s16 * 64);
+      if (i % 4 === 0) kick(nextT);
+      if (i % 4 === 2) hat(nextT, .12); else if (section) hat(nextT, .04);
+      if (i % 2 === 1 || i % 4 === 2) bass(roots[ci] + 12, nextT);
+      if (bar % 8 >= 2) arp(chords[ci][arpPat[i % 8]] + 12 + (i >= 8 && section ? 12 : 0), nextT, .045);
+      nextT += s16; step++;
+    }
+  }
+  function fade(node, v, sec) { const t = ctx.currentTime; node.gain.cancelScheduledValues(t); node.gain.setValueAtTime(node.gain.value, t); node.gain.linearRampToValueAtTime(v, t + sec); }
+  function start() {
+    if (!ctx) init();
+    ctx.resume();
+    if (on) return; on = true; btn.setAttribute("aria-pressed", "true");
+    if (!timer) { nextT = ctx.currentTime + .1; timer = setInterval(schedule, 40); }
+    fade(master, .55, 2);
+  }
+  function stop() { if (!ctx || !on) return; on = false; btn.setAttribute("aria-pressed", "false"); fade(master, 0, .6); }
+  // impacto na abertura: subida de ruído + grave
+  function hit() {
+    if (!ctx || !on) return; const t = ctx.currentTime;
+    const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, t + .7); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .65); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    n.connect(f).connect(g); g.connect(master); g.connect(verb); n.start(t); n.stop(t + 1.7);
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(90, t + .65); o.frequency.exponentialRampToValueAtTime(30, t + 2); env(og, t + .65, .005, .9, 1.6); o.connect(og).connect(master); o.start(t + .6); o.stop(t + 2.5);
+  }
+  btn.addEventListener("click", e => { e.stopPropagation(); on ? stop() : start(); });
+  document.getElementById("enter").addEventListener("click", () => {
+    start(); hit();
+    const v = document.querySelector("#stage video");
+    if (v) {
+      fade(music, .12, 2.5);                       // abaixa a trilha enquanto o Grant fala
+      v.addEventListener("ended", () => fade(music, 1, 3), { once: true });
+    }
+  });
+  document.getElementById("replay").addEventListener("click", () => ctx && fade(music, 1, 1.5));
+}
+</script>
+</body>
+</html>
